@@ -1,6 +1,6 @@
 import pytest
 
-from app.text import contains, normalise, numbers
+from app.text import contains, hindi_or_hinglish, normalise, numbers
 
 
 @pytest.mark.parametrize(
@@ -32,3 +32,18 @@ def test_numbers():
 )
 def test_contains_only_matches_whole_amounts(text, phrase, expected):
     assert contains(text, phrase) is expected
+
+
+@pytest.mark.parametrize(
+    "question, language",
+    [
+        ("UPI payment fail ho gaya, paisa kab wapas aayega?", "Hinglish"),
+        ("fd todne par kya penalty hai", "Hinglish"),
+        ("मेरा पैसा कब वापस आएगा?", "Hindi"),
+        ("What is the minimum FD deposit?", ""),
+        ("Hai, what is the late fee?", ""),
+        ("Is there a charge of 50 paise?", ""),
+    ],
+)
+def test_language_of_the_question(question, language):
+    assert hindi_or_hinglish(question).split(",")[0] == language

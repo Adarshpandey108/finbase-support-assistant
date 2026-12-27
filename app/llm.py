@@ -1,4 +1,4 @@
-"""Ask an LLM for a JSON reply. If one provider is down or out of free quota, the next one is used."""
+"""Ask an LLM for a JSON reply. If one model is slow, down or out of free quota, the next one is used."""
 
 import json
 import logging
@@ -9,7 +9,8 @@ import httpx
 from app import config
 
 log = logging.getLogger("finbase")
-client = httpx.Client(timeout=httpx.Timeout(12, connect=5))  # then the next provider is tried
+# In the tests every reply came in less than 6 seconds or not at all, so after 8 seconds the next model is tried.
+client = httpx.Client(timeout=httpx.Timeout(8, connect=5))
 
 
 class LLMUnavailable(Exception):
@@ -34,15 +35,16 @@ class LLMReply:
 
 
 # Both services accept the same OpenAI-style request. The task is to copy facts out of a few
-# sections, not to solve a problem, so both models run with as little "thinking" as they allow.
+# sections, not to solve a problem, so the models run with as little "thinking" as they allow.
+GEMINI = {
+    "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "key": config.GEMINI_API_KEY,
+    "options": {"reasoning_effort": "minimal"},
+}
 PROVIDERS = {
-    "gemini": Provider(
-        name="gemini",
-        url="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        key=config.GEMINI_API_KEY,
-        model=config.GEMINI_MODEL,
-        options={"reasoning_effort": "minimal"},
-    ),
+    "gemini": Provider(name="gemini", model=config.GEMINI_MODEL, **GEMINI),
+    # The older model has a free daily limit of its own.
+    "gemini-backup": Provider(name="gemini-backup", model=config.GEMINI_BACKUP_MODEL, **GEMINI),
     "groq": Provider(
         name="groq",
         url="https://api.groq.com/openai/v1/chat/completions",
@@ -61,9 +63,18 @@ def ask(system: str, user: str, schema: dict, order: list[str]) -> LLMReply:
         try:
             return _call(provider, system, user, schema)
         except (httpx.HTTPError, KeyError, ValueError) as error:
-            status = getattr(getattr(error, "response", None), "status_code", "")
-            log.warning("%s failed: %s %s", name, type(error).__name__, status)
+            log.warning("%s failed: %s", name, _reason(error))
     raise LLMUnavailable
+
+
+def _reason(error: Exception) -> str:
+    """Why a call failed, such as a daily limit that is used up. Never the request itself."""
+    try:
+        body = error.response.json()
+        message = (body[0] if isinstance(body, list) else body)["error"]["message"]
+        return f"{error.response.status_code} {' '.join(message.split())[:600]}"
+    except (AttributeError, LookupError, TypeError, ValueError):
+        return type(error).__name__
 
 
 def _call(provider: Provider, system: str, user: str, schema: dict) -> LLMReply:

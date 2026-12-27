@@ -51,6 +51,7 @@ policy documents about deposits, payments, credit cards, savings accounts, perso
 - Translate Hindi or Hinglish, and use the words a bank would use. "Loan jaldi band karna" is "loan
   foreclosure".
 - Keep every amount, date and product name. Do not answer the question and do not add facts.
+- If the last message is not about FinBase or banking, return it unchanged.
 """
 
 RETRY = """\

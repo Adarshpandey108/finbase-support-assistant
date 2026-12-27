@@ -6,9 +6,9 @@ from dataclasses import asdict, dataclass, field
 
 from app import llm, prompts
 from app.search import Hit, Search, keywords
-from app.text import numbers
+from app.text import hindi_or_hinglish, numbers
 
-ORDER = ["gemini", "groq"]  # Gemini has the bigger free daily limit, Groq is the backup
+ORDER = ["gemini", "gemini-backup", "groq"]  # the next one is used when the one before it fails
 UNRELATED = 0.2  # below this nothing in the PDFs is even close, so the LLM is not asked
 WEAK_MATCH = 0.45  # below this the question is rewritten in plain English and searched again
 
@@ -16,9 +16,11 @@ REFUSAL = re.compile(r"does not (?:offer|provide)|prohibited", re.IGNORECASE)
 GENERAL_WORDS = set("no you we your finbase offer provide service product loan account card against explicitly".split())
 
 GREETING = re.compile(r"(hi+|hello|hey|namaste|good (morning|afternoon|evening))( there)?[\s!.,]*", re.IGNORECASE)
+ABOUT = re.compile(r"((who|what) are you|what can (you do|i ask)|(how can you )?help( me)?)[\s!.,?]*", re.IGNORECASE)
 THANKS = re.compile(r"(ok(ay)?[\s,]*)?(thanks?|thank you|thx|ok(ay)?|great)( so much| a lot)?[\s!.,]*", re.IGNORECASE)
 
 HELLO = "Hello! What would you like to know about your FinBase account, card, loan, deposit or payment?"
+WHAT_I_DO = "I answer questions about FinBase from its six policy documents, and I show where each answer comes from."
 WELCOME = "You are welcome. Ask me if you need anything else."
 NOT_FOUND = "I could not find this in FinBase's documents, so I won't guess."
 UNCONFIRMED = "I found related sections, but I could not confirm an exact answer from them. Please check them below."
@@ -48,6 +50,8 @@ class Assistant:
     def reply(self, question: str, history: list[dict] | None = None) -> Reply:
         if GREETING.fullmatch(question):
             return Reply(status="answered", message=HELLO)
+        if ABOUT.fullmatch(question):
+            return Reply(status="answered", message=WHAT_I_DO)
         if THANKS.fullmatch(question):
             return Reply(status="answered", message=WELCOME)
 
@@ -125,7 +129,10 @@ class Assistant:
         # Gemini sometimes garbles the ₹ sign in its replies, so it only sees "Rs."
         sources = "\n\n".join(parts).replace("₹", "Rs. ")
         meaning = f"\n(In plain English: {searched_for})" if searched_for != question else ""
-        return f"Sources:\n\n{sources}\n\nCustomer's question: {question}{meaning}"
+        message = f"Sources:\n\n{sources}\n\nCustomer's question: {question}{meaning}"
+        if language := hindi_or_hinglish(question):  # the English sources pull the LLM towards English
+            message += f"\n\nWrite every point in {language}. Translate the sources, do not copy English sentences."
+        return message
 
     def _ask(self, system: str, user: str, schema: dict, reply: Reply) -> dict:
         result = llm.ask(system, user, schema, self.order)

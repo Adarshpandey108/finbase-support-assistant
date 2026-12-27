@@ -29,3 +29,21 @@ def contains(text: str, phrase: str) -> bool:
     """True if the phrase is in the text as a whole. "₹1,000" is not found in "₹1,000,00" or "₹21,000"."""
     phrase = re.escape(normalise(phrase))
     return re.search(rf"(?<![\w.₹]){phrase}(?![\w%]|\.\d)", normalise(text)) is not None
+
+
+HINDI_LETTERS = re.compile(r"[\u0900-\u097F]")
+HINGLISH_WORDS = set(
+    "hai hain ho hoga hogi hua gaya gayi kya kab kaise kaun kitna kitni kitne kyu kyun nahi nahin mera meri mere "
+    "mujhe aap aapka aapki ka ki ke ko se mein karna karne karo kare karu paisa paise wapas agar aur baad liye "
+    "chahiye sakta sakte sakti milega milegi lagega aayega aayenge raha rahi jaldi".split()
+)
+
+
+def hindi_or_hinglish(text: str) -> str:
+    """The language to answer in, if the customer does not write in English."""
+    if HINDI_LETTERS.search(text):
+        return "Hindi"
+    # One word can be a coincidence, as in "Hai, what is the fee?" or "50 paise".
+    if len(HINGLISH_WORDS & set(re.findall(r"[a-z]+", text.lower()))) >= 2:
+        return "Hinglish, which is Hindi in English letters"
+    return ""

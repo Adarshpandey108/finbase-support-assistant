@@ -104,6 +104,7 @@ def test_greetings_do_not_use_the_llm(assistant, fake_llm):
     asked = fake_llm()
     assert assistant.reply("Hi!").message.startswith("Hello")
     assert assistant.reply("ok, thank you").message.startswith("You are welcome")
+    assert assistant.reply("Who are you?").message.startswith("I answer questions about FinBase")
     assert asked == []
 
 
@@ -121,6 +122,15 @@ def test_follow_up_is_searched_as_a_full_question(assistant, fake_llm):
     assert reply.searched_for == LOAN
     assert "Can I close my personal loan early?" in asked[0]
     assert reply.sources[0]["document"] == "Personal Loans"
+
+
+def test_the_llm_is_told_when_the_customer_does_not_write_in_english(assistant, fake_llm):
+    asked = fake_llm({"question": LOAN}, draft("Charge 1.5% hai."), draft("The charge is 1.5%."))
+    history = [{"question": "Can I close my personal loan early?", "answer": "Yes, after 6 months."}]
+    assistant.reply("aur 26 mahine baad kitna charge hai?", history)
+    assistant.reply(LOAN)
+    assert "Write every point in Hinglish" in asked[1]
+    assert "Write every point in" not in asked[2]
 
 
 def test_sections_are_still_shown_when_no_llm_is_available(assistant, fake_llm):
