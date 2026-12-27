@@ -1,9 +1,8 @@
 """Ask every test question and score the answers.
 
-python -m evaluation.run gemini           the app with its main model
-python -m evaluation.run gemini-backup    the app with the first backup model
-python -m evaluation.run groq             the app with the second backup model
-python -m evaluation.run plain            the simple starting setup, with the main model
+python -m evaluation.run gemini    the app with its main model
+python -m evaluation.run plain     the simple starting setup, with the main model
+The backup models are gemini-backup, groq and groq-backup.
 Add "tune", "final" or question ids to ask only some of the questions.
 """
 
@@ -117,7 +116,7 @@ def build_assistant(system: str):
 def main() -> None:
     system, *parts = sys.argv[1:]
     assistant = build_assistant(system)
-    with ThreadPoolExecutor(max_workers=1 if system == "groq" else 3) as pool:
+    with ThreadPoolExecutor(max_workers=1 if system.startswith("groq") else 3) as pool:
         results = list(pool.map(lambda q: score(q, assistant), load_questions(*parts)))
 
     path = FOLDER / "results" / f"{system}.json"

@@ -13,8 +13,9 @@ from evaluation.run import FOLDER, evidence_found, is_correct, load_questions, r
 SYSTEMS = {
     "plain": "Plain setup",
     "gemini": "This app",
-    "gemini-backup": "With the first backup model",
-    "groq": "With the second backup model",
+    "gemini-backup": "Gemini 3.1 Flash-Lite",
+    "groq": "gpt-oss-120b",
+    "groq-backup": "gpt-oss-20b",
 }
 
 # US dollars for one million tokens, https://ai.google.dev/gemini-api/docs/pricing

@@ -115,7 +115,7 @@
    }
   },
   "gemini-backup": {
-   "name": "With the first backup model",
+   "name": "Gemini 3.1 Flash-Lite",
    "final": {
     "correct": {
      "yes": 35,
@@ -154,7 +154,7 @@
    }
   },
   "groq": {
-   "name": "With the second backup model",
+   "name": "gpt-oss-120b",
    "final": {
     "correct": {
      "yes": 8,
@@ -189,6 +189,45 @@
     "llm_calls": 1.38,
     "tokens_in": 1802,
     "tokens_out": 167,
+    "dollars_per_1000": null
+   }
+  },
+  "groq-backup": {
+   "name": "gpt-oss-20b",
+   "final": {
+    "correct": {
+     "yes": 8,
+     "of": 8
+    },
+    "answered": {
+     "yes": 7,
+     "of": 7
+    },
+    "refused": {
+     "yes": 1,
+     "of": 1
+    },
+    "right_section": {
+     "yes": 7,
+     "of": 7
+    },
+    "numbers_in_source": {
+     "yes": 7,
+     "of": 7
+    },
+    "supported": {
+     "yes": 0,
+     "of": 0
+    },
+    "right_language": {
+     "yes": 7,
+     "of": 7
+    },
+    "median_seconds": 0.6,
+    "slowest_5_percent": 1.1,
+    "llm_calls": 1.38,
+    "tokens_in": 1862,
+    "tokens_out": 128,
     "dollars_per_1000": null
    }
   }

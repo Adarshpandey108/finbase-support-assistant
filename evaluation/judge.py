@@ -107,7 +107,7 @@ def judge_planted() -> None:
 def main() -> None:
     system, *parts = sys.argv[1:]
     groq = llm.PROVIDERS["groq"]
-    llm.PROVIDERS["judge"] = llm.Provider("judge", groq.url, groq.key, MODEL, {"reasoning_effort": "none"})
+    llm.PROVIDERS["judge"] = llm.Provider("judge", groq.url, groq.key, MODEL, {"reasoning_effort": "none"}, seconds=20)
     if system == "planted":
         return judge_planted()
 
