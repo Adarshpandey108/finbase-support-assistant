@@ -132,6 +132,7 @@ The mistakes, and what this test cannot show:
 
 - **The one wrong answer** was to "What does clause PL-REG-042 say?" The search found the right FAQ, but the text for the LLM did not show the clause number. So the LLM said that the clause is not in the documents. This is fixed now and has a test. The score above is from before the fix.
 - **One label was wrong.** For the question about a missed EMI, the search test looked for "2" where the PDF says "2.0%", so no setup could pass it. It was corrected after the run. That raised the search score of every setup by the same amount and changed no answer score.
+- **The backup model was only spot-checked.** Its free plan allows 100 calls a day. It got 8 of the 36 questions, each of a different type, and all 8 answers were correct.
 - **36 questions are few.** One answer is almost 3%, so a small difference between two setups means little.
 - **The questions were written while reading the PDFs.** Real customers write less clearly, so expect a lower score with them.
 - **The contradictions come from a list made by hand.** The test shows that the app uses the list, not that the list is complete.

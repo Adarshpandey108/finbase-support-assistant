@@ -113,6 +113,45 @@
     "tokens_out": 94,
     "dollars_per_1000": 0.75
    }
+  },
+  "groq": {
+   "name": "This app with the backup model",
+   "final": {
+    "correct": {
+     "yes": 8,
+     "of": 8
+    },
+    "answered": {
+     "yes": 7,
+     "of": 7
+    },
+    "refused": {
+     "yes": 1,
+     "of": 1
+    },
+    "right_section": {
+     "yes": 7,
+     "of": 7
+    },
+    "numbers_in_source": {
+     "yes": 7,
+     "of": 7
+    },
+    "supported": {
+     "yes": 0,
+     "of": 0
+    },
+    "right_language": {
+     "yes": 7,
+     "of": 7
+    },
+    "median_seconds": 1.0,
+    "slowest_5_percent": 1.2,
+    "llm_calls": 1.38,
+    "tokens_in": 1802,
+    "tokens_out": 167,
+    "dollars_per_1000": null
+   }
   }
  },
  "search": [

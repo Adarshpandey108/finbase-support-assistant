@@ -1,0 +1,262 @@
+[
+ {
+  "id": "fd-break-penalty",
+  "type": "direct",
+  "set": "final",
+  "question": "What is the penalty for breaking a fixed deposit early?",
+  "expected": "answered",
+  "status": "answered",
+  "correct": true,
+  "right_language": true,
+  "answer": [
+   "A penalty of 1.00% is deducted from the applicable interest rate for the period the FD actually remained open.",
+   "If the FD is closed within 7 days of booking, zero interest is payable."
+  ],
+  "conflicts": [],
+  "sources": [
+   "Fixed Deposits & Wealth, Section 2",
+   "Fixed Deposits & Wealth, FAQ Q002"
+  ],
+  "cited": [
+   [
+    1,
+    2
+   ],
+   [
+    1,
+    2
+   ]
+  ],
+  "searched_for": "What is the penalty for breaking a fixed deposit early?",
+  "model": "openai/gpt-oss-120b",
+  "seconds": 0.94,
+  "tokens_in": 1904,
+  "tokens_out": 162,
+  "llm_calls": 1,
+  "numbers_in_source": true,
+  "right_section": true
+ },
+ {
+  "id": "missed-emi",
+  "type": "reworded",
+  "set": "final",
+  "question": "I forgot to keep money for my EMI this month, what will happen?",
+  "expected": "answered",
+  "status": "answered",
+  "correct": true,
+  "right_language": true,
+  "answer": [
+   "Your EMI will bounce and you will be charged a bounce fee of ₹500 + GST, plus penal interest of 2% per month on the overdue amount until it is paid."
+  ],
+  "conflicts": [],
+  "sources": [
+   "Personal Loans, Section 5.2",
+   "Personal Loans, FAQ Q005"
+  ],
+  "cited": [
+   [
+    1,
+    2
+   ]
+  ],
+  "searched_for": "I forgot to keep money for my EMI this month, what will happen?",
+  "model": "openai/gpt-oss-120b",
+  "seconds": 0.41,
+  "tokens_in": 1600,
+  "tokens_out": 138,
+  "llm_calls": 1,
+  "numbers_in_source": true,
+  "right_section": true
+ },
+ {
+  "id": "physical-noc",
+  "type": "table",
+  "set": "final",
+  "question": "I need a printed NOC for my closed loan. What does it cost?",
+  "expected": "answered",
+  "status": "answered",
+  "correct": true,
+  "right_language": true,
+  "answer": [
+   "A printed (physical) NOC costs ₹250 plus 18% GST."
+  ],
+  "conflicts": [],
+  "sources": [
+   "Personal Loans, Section 21"
+  ],
+  "cited": [
+   [
+    1
+   ]
+  ],
+  "searched_for": "I need a printed NOC for my closed loan. What does it cost?",
+  "model": "openai/gpt-oss-120b",
+  "seconds": 0.8,
+  "tokens_in": 1708,
+  "tokens_out": 135,
+  "llm_calls": 1,
+  "numbers_in_source": true,
+  "right_section": true
+ },
+ {
+  "id": "fd-tds",
+  "type": "several facts",
+  "set": "final",
+  "question": "When is TDS cut on FD interest and how can a senior citizen avoid it?",
+  "expected": "answered",
+  "status": "answered",
+  "correct": true,
+  "right_language": true,
+  "answer": [
+   "TDS is deducted at 10% when the total annual interest income from all deposits exceeds ₹40,000 (₹50,000 for senior citizens).",
+   "A senior citizen can avoid TDS by submitting Form 15H digitally via the FinBase app if their estimated total annual income is below the taxable threshold."
+  ],
+  "conflicts": [],
+  "sources": [
+   "Fixed Deposits & Wealth, Section 3",
+   "Fixed Deposits & Wealth, FAQ Q003"
+  ],
+  "cited": [
+   [
+    1
+   ],
+   [
+    1,
+    2
+   ]
+  ],
+  "searched_for": "When is TDS cut on FD interest and how can a senior citizen avoid it?",
+  "model": "openai/gpt-oss-120b",
+  "seconds": 0.37,
+  "tokens_in": 1765,
+  "tokens_out": 176,
+  "llm_calls": 1,
+  "numbers_in_source": true,
+  "right_section": true
+ },
+ {
+  "id": "farm-loan",
+  "type": "not offered",
+  "set": "final",
+  "question": "I want a loan against my agricultural land",
+  "expected": "not_offered",
+  "status": "answered",
+  "correct": true,
+  "right_language": true,
+  "answer": [
+   "No, FinBase does not provide loans against agricultural land."
+  ],
+  "conflicts": [],
+  "sources": [
+   "Fixed Deposits & Wealth, Section 22",
+   "Fixed Deposits & Wealth, FAQ Q007"
+  ],
+  "cited": [
+   [
+    1,
+    2
+   ]
+  ],
+  "searched_for": "I want a loan against my agricultural land",
+  "model": "openai/gpt-oss-120b",
+  "seconds": 1.18,
+  "tokens_in": 1575,
+  "tokens_out": 106,
+  "llm_calls": 1,
+  "numbers_in_source": true,
+  "right_section": true
+ },
+ {
+  "id": "student-loan",
+  "type": "not in the documents",
+  "set": "final",
+  "question": "Do you have education loans for studying abroad?",
+  "expected": "not_found",
+  "status": "not_found",
+  "correct": true,
+  "right_language": null,
+  "answer": [],
+  "conflicts": [],
+  "sources": [
+   "Personal Loans, FAQ Q009",
+   "Personal Loans, Section 3",
+   "Personal Loans, Front page"
+  ],
+  "cited": [],
+  "searched_for": "Does FinBase offer education loans for studying abroad?",
+  "model": "openai/gpt-oss-120b",
+  "seconds": 1.1,
+  "tokens_in": 1882,
+  "tokens_out": 146,
+  "llm_calls": 2
+ },
+ {
+  "id": "follow-senior",
+  "type": "follow-up",
+  "set": "final",
+  "question": "what about senior citizens?",
+  "expected": "answered",
+  "status": "answered",
+  "correct": true,
+  "right_language": true,
+  "answer": [
+   "The 1‑year fixed deposit rate for senior citizens is 8.00% per annum."
+  ],
+  "conflicts": [],
+  "sources": [
+   "Fixed Deposits & Wealth, Section 1",
+   "Fixed Deposits & Wealth, FAQ Q001"
+  ],
+  "cited": [
+   [
+    1,
+    2
+   ]
+  ],
+  "searched_for": "What is the 1-year fixed deposit rate for senior citizens?",
+  "model": "openai/gpt-oss-120b",
+  "seconds": 1.24,
+  "tokens_in": 1995,
+  "tokens_out": 207,
+  "llm_calls": 2,
+  "numbers_in_source": true,
+  "right_section": true
+ },
+ {
+  "id": "hinglish-fd",
+  "type": "hinglish",
+  "set": "final",
+  "question": "FD beech mein todne par kitna penalty lagega?",
+  "expected": "answered",
+  "status": "answered",
+  "correct": true,
+  "right_language": true,
+  "answer": [
+   "Agar aap Fixed Deposit ko maturity se pehle todte hain to contracted interest rate se 1.00% ka penalty deduct kiya jaata hai.",
+   "Agar FD ko booking date ke 7 din ke andar hi tod diya jata hai to RBI ke niyam ke tahat zero interest milti hai."
+  ],
+  "conflicts": [],
+  "sources": [
+   "Fixed Deposits & Wealth, Section 2",
+   "Fixed Deposits & Wealth, FAQ Q002"
+  ],
+  "cited": [
+   [
+    1,
+    2
+   ],
+   [
+    1,
+    2
+   ]
+  ],
+  "searched_for": "What penalty is charged for breaking a fixed deposit before maturity?",
+  "model": "openai/gpt-oss-120b",
+  "seconds": 1.23,
+  "tokens_in": 1984,
+  "tokens_out": 267,
+  "llm_calls": 2,
+  "numbers_in_source": true,
+  "right_section": true
+ }
+]

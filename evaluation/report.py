@@ -39,6 +39,7 @@ def share(values) -> dict:
 
 def summarise(rows: list[dict]) -> dict:
     seconds = sorted(r["seconds"] for r in rows)
+    known_price = all(r["model"].startswith("gemini") for r in rows)
     tokens_in, tokens_out = (statistics.mean(r[name] for r in rows) for name in ("tokens_in", "tokens_out"))
     return {
         "correct": share(r["correct"] for r in rows),
@@ -53,8 +54,14 @@ def summarise(rows: list[dict]) -> dict:
         "llm_calls": round(statistics.mean(r["llm_calls"] for r in rows), 2),
         "tokens_in": round(tokens_in),
         "tokens_out": round(tokens_out),
-        "dollars_per_1000": round((tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1000, 2),
+        "dollars_per_1000": round((tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1000, 2) if known_price else None,
     }
+
+
+def cell(value) -> str:
+    if value is None or value == {"yes": 0, "of": 0}:
+        return "not measured"
+    return f"{value['yes']} of {value['of']}" if isinstance(value, dict) else str(value)
 
 
 def main() -> None:
@@ -103,10 +110,7 @@ def print_tables(systems: dict, search: list[dict]) -> None:
         print("|---|" + "---|" * len(shown))
         for key, label in LABELS.items():
             values = [system[part][key] for system in shown]
-            if any(isinstance(value, dict) and not value["of"] for value in values):
-                continue  # not measured
-            cells = [f"{v['yes']} of {v['of']}" if isinstance(v, dict) else str(v) for v in values]
-            print(f"| {label} | " + " | ".join(cells) + " |")
+            print(f"| {label} | " + " | ".join(map(cell, values)) + " |")
 
     print("\n| Search setup | Found, all | Rank | Found, final | Rank |\n|---|---|---|---|---|")
     for row in search:
