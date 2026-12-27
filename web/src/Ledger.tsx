@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { Answer, PolicyDocument, Source } from "./api";
 
 const NUMBER = /(₹?\d[\d,]*(?:\.\d+)?%?)/g;
@@ -12,9 +12,18 @@ export function SourcePage({ source, answer, document, onClose }: Props) {
     .flatMap((point) => point.text.match(NUMBER) ?? []);
   const used = new Set(quoted.map(plain));
   const mark = (text: string) => highlight(text, used);
+  const paper = useRef<HTMLDivElement>(null);
+
+  // In a long fee table the row that matters can be far down, so scroll to the first highlight.
+  useEffect(() => {
+    const panel = paper.current!.parentElement!;
+    const first = paper.current!.querySelector("mark");
+    const distance = first ? first.getBoundingClientRect().top - panel.getBoundingClientRect().top : 0;
+    panel.scrollTop = first ? panel.scrollTop + distance - panel.clientHeight / 2 : 0;
+  }, [source, answer]);
 
   return (
-    <div className="paper">
+    <div className="paper" ref={paper}>
       <div className="paper-top">
         <p>
           {source.document}

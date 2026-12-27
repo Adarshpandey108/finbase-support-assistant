@@ -56,7 +56,10 @@ function AnswerBody({ question, answer, openSource, onOpenSource }: BodyProps) {
                     {source.document}, {source.section}
                     <small>{source.title}</small>
                   </span>
-                  <span className="page">page {source.page}</span>
+                  <span className="page" title="Match: similarity with the question, from 0 to 1">
+                    page {source.page}
+                    <small>match {source.score.toFixed(2)}</small>
+                  </span>
                 </button>
               </li>
             ))}
@@ -110,6 +113,6 @@ function details(question: string, answer: Answer) {
     const model = answer.model.split("/").pop();
     parts.push(answer.seconds ? `${model}, ${answer.seconds} s` : `${model}, saved answer`);
   }
-  if (answer.searched_for !== question) parts.push(`Searched for: ${answer.searched_for}`);
+  if (answer.searched_for && answer.searched_for !== question) parts.push(`Searched for: ${answer.searched_for}`);
   return parts.join(" · ");
 }

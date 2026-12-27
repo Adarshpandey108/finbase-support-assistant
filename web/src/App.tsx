@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Desk from "./Desk";
-import Tested from "./Tested";
+
+const Tested = lazy(() => import("./Tested")); // holds all test results, so it is loaded only when opened
 
 const currentPage = () => (window.location.hash === "#tested" ? "tested" : "ask");
 
@@ -36,7 +37,7 @@ export default function App() {
       <div hidden={page !== "ask"}>
         <Desk />
       </div>
-      {page === "tested" && <Tested />}
+      <Suspense>{page === "tested" && <Tested />}</Suspense>
     </>
   );
 }

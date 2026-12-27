@@ -48,7 +48,8 @@ export default function Desk() {
     } catch (error) {
       update({ error: (error as Error).message });
     }
-    input.current?.focus({ preventScroll: true });
+    // Not on phones, where the keyboard would open and cover the answer.
+    if (window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
   }
 
   function onSubmit(event: FormEvent) {
@@ -123,7 +124,7 @@ export default function Desk() {
             Ask
           </button>
           <p>
-            Never type a PIN, OTP or card number here.
+            This is a demo, not a real bank service. Never type a PIN, OTP or card number.
             {turns.length > 0 && (
               <button type="button" className="link" onClick={startAgain}>
                 Start a new chat
