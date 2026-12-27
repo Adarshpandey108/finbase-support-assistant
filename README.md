@@ -70,6 +70,7 @@ Long sections have a weakness. A fee table with ten rows becomes one vector that
 ### 4. Search
 
 - **By meaning and by keyword.** The vector search understands "my account is sleeping". BM25 keyword search is better at names and exact terms. Both lists are joined with reciprocal rank fusion, where the keyword list counts half.
+- **Five sections go to the LLM.** The top 3 hold 93% of the facts that the test questions need, and the top 5 hold 99%. The top 8 hold no more than the top 5.
 - **Codes.** `PAY-ERR-1203` and `PAY-ERR-1303` look the same to an embedding model, so codes are looked up directly.
 - **Follow-up questions.** "And after 2 years?" means nothing on its own, so the LLM first rewrites it as a full question using the last three turns. The same happens when the best match is weak, which is common with Hinglish. Other questions skip this step and save one LLM call.
 

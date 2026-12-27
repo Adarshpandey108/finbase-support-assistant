@@ -124,9 +124,14 @@ def main() -> None:
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(rows, indent=1))
     print(f"{'':42}{'tune':>14}{'final':>14}{'all':>14}")
-    for row in rows:
+    for row in rows:  # found / rank
         cells = [f"{row[p]['found']:.2f} / {row[p]['mrr']:.2f}" for p in ("tune", "final", "all")]
         print(f"{row['name']:42}" + "".join(f"{cell:>14}" for cell in cells))
+
+    print("\nLive search with fewer or more sections, all questions:")
+    for keep in (1, 2, 3, 4, 5, 6, 8):
+        result = measure(lambda q: [f"{hit.title}\n{hit.text}" for hit in variants.search.find(q, keep)], questions)
+        print(f"top {keep}: {result['found']:.2f}")
 
 
 if __name__ == "__main__":

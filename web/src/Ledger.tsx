@@ -89,6 +89,7 @@ export function DocumentList({ documents }: { documents: PolicyDocument[] }) {
   return (
     <div className="paper">
       <h2>The six documents this desk reads</h2>
+      {documents.length === 0 && <p>The server is waking up. This can take a few seconds.</p>}
       <ul className="documents">
         {documents.map((document) => (
           <li key={document.id}>
