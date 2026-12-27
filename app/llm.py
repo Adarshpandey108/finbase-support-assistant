@@ -1,0 +1,95 @@
+"""Ask an LLM for a JSON reply. If one provider is down or out of free quota, the next one is used."""
+
+import json
+import logging
+from dataclasses import dataclass, field
+
+import httpx
+
+from app import config
+
+log = logging.getLogger("finbase")
+client = httpx.Client(timeout=httpx.Timeout(20, connect=5))
+
+
+class LLMUnavailable(Exception):
+    pass
+
+
+@dataclass
+class Provider:
+    name: str
+    url: str
+    key: str
+    model: str
+    options: dict = field(default_factory=dict)
+
+
+@dataclass
+class LLMReply:
+    data: dict
+    model: str
+    tokens_in: int
+    tokens_out: int
+
+
+# Both services accept the same OpenAI-style request. The task is to copy facts out of a few
+# sections, not to solve a problem, so both models run with as little "thinking" as they allow.
+PROVIDERS = {
+    "groq": Provider(
+        name="groq",
+        url="https://api.groq.com/openai/v1/chat/completions",
+        key=config.GROQ_API_KEY,
+        model=config.GROQ_MODEL,
+        options={"reasoning_effort": "low", "include_reasoning": False},
+    ),
+    "gemini": Provider(
+        name="gemini",
+        url="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        key=config.GEMINI_API_KEY,
+        model=config.GEMINI_MODEL,
+        options={"reasoning_effort": "minimal"},
+    ),
+}
+
+
+def ask(system: str, user: str, schema: dict, order: list[str]) -> LLMReply:
+    for name in order:
+        provider = PROVIDERS[name]
+        if not provider.key:
+            continue
+        try:
+            return _call(provider, system, user, schema)
+        except (httpx.HTTPError, KeyError, ValueError) as error:
+            status = getattr(getattr(error, "response", None), "status_code", "")
+            log.warning("%s failed: %s %s", name, type(error).__name__, status)
+    raise LLMUnavailable
+
+
+def _call(provider: Provider, system: str, user: str, schema: dict) -> LLMReply:
+    response = client.post(
+        provider.url,
+        headers={"Authorization": f"Bearer {provider.key}"},
+        json={
+            "model": provider.model,
+            "temperature": 0,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "reply", "strict": True, "schema": schema},
+            },
+            **provider.options,
+        },
+    )
+    response.raise_for_status()
+    body = response.json()
+    usage = body.get("usage", {})
+    return LLMReply(
+        data=json.loads(body["choices"][0]["message"]["content"]),
+        model=provider.model,
+        tokens_in=usage.get("prompt_tokens", 0),
+        tokens_out=usage.get("completion_tokens", 0),
+    )
