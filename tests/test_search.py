@@ -1,0 +1,31 @@
+import pytest
+
+from evaluation.run import load_questions
+from evaluation.search import KEEP, measure
+
+
+def test_finds_the_facts_for_the_tuning_questions(search):
+    questions = [q for q in load_questions("tune") if q.get("evidence")]
+    result = measure(lambda q: [f"{hit.title}\n{hit.text}" for hit in search.find(q, KEEP)], questions)
+    assert result["found"] >= 0.95, f"missed: {result['missed']}"
+
+
+@pytest.mark.parametrize(
+    "question, section, page, text",
+    [
+        ("What does PAY-ERR-1203 mean?", "Section 12", 5, "PAY-ERR-1203 | Response Code: U69"),
+        ("explain clause pl-reg-042", "FAQ Q042", 16, "1.5% of the outstanding principal"),
+    ],
+)
+def test_a_code_leads_to_the_copy_that_has_it(search, question, section, page, text):
+    first = search.find(question)[0]
+    assert (first.section, first.page) == (section, page)
+    assert text in first.text
+
+
+def test_scores_alone_cannot_tell_if_a_question_has_an_answer(search):
+    """The reason the LLM decides this and not a cut-off: the made-up card scores higher."""
+    best = lambda question: max(hit.score for hit in search.find(question))
+    made_up = best("What is the annual fee of the FinBase Platinum credit card?")
+    real = best("Someone used my account without permission 5 days ago. How much can I lose?")
+    assert made_up > real
