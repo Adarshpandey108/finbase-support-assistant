@@ -1,3 +1,5 @@
+import pytest
+
 from app.llm import LLMUnavailable
 
 LOAN = "What is the charge to close my personal loan after 26 months?"
@@ -45,12 +47,34 @@ def test_a_source_without_the_number_is_dropped(assistant, fake_llm):
     assert [source["section"] for source in assistant.reply(question).sources] == ["Section 1.2"]
 
 
-def test_not_offered_needs_a_source_that_says_so(assistant, fake_llm):
-    fake_llm(draft("FinBase does not offer home loans.", status="not_offered"))
-    assert assistant.reply("What is the interest rate on a FinBase home loan?").status == "not_found"
+EXCLUSIONS = "Which services does FinBase not offer?"
 
-    fake_llm(draft("No, FinBase does not offer Bitcoin.", status="not_offered"))
-    assert assistant.reply("Can I buy Bitcoin on FinBase?").status == "not_offered"
+
+@pytest.mark.parametrize(
+    "text, status",
+    [
+        ("No, FinBase does not offer Bitcoin wallets.", "not_offered"),
+        ("No, you cannot join a chit fund through FinBase.", "not_offered"),
+        ("No, FinBase does not offer loans against agricultural land.", "not_offered"),
+        ("FinBase does not offer car insurance.", "not_found"),
+        ("No, FinBase does not provide home loans.", "not_found"),
+        ("FinBase does not offer loans against gold jewellery.", "not_found"),
+    ],
+)
+def test_not_offered_needs_a_source_that_says_so_about_the_same_product(assistant, fake_llm, text, status):
+    source = [hit.section for hit in assistant.search.find(EXCLUSIONS)].index("Section 22") + 1
+    fake_llm(draft(text, sources=[source], status="not_offered"))
+    assert assistant.reply(EXCLUSIONS).status == status
+
+
+def test_an_unsupported_refusal_is_also_found_in_a_normal_answer(assistant, fake_llm):
+    fake_llm(draft("No, FinBase does not offer home loans."))
+    assert assistant.reply("Do you have home loans?").status == "not_found"
+
+    question = "Does the Neo card have airport lounge access?"
+    source = [hit.section for hit in assistant.search.find(question)].index("Section 1.1") + 1
+    fake_llm(draft("No, FinBase does not offer lounge access on the Neo card.", sources=[source]))
+    assert assistant.reply(question).status == "answered"
 
 
 def test_both_versions_are_shown_when_the_documents_disagree(assistant, fake_llm):

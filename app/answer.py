@@ -5,7 +5,7 @@ import time
 from dataclasses import asdict, dataclass, field
 
 from app import llm, prompts
-from app.search import Hit, Search
+from app.search import Hit, Search, keywords
 from app.text import numbers
 
 ORDER = ["gemini", "groq"]  # Gemini has the bigger free daily limit, Groq is the backup
@@ -13,6 +13,7 @@ UNRELATED = 0.2  # below this nothing in the PDFs is even close, so the LLM is n
 WEAK_MATCH = 0.45  # below this the question is rewritten in plain English and searched again
 
 REFUSAL = re.compile(r"does not (?:offer|provide)|prohibited", re.IGNORECASE)
+GENERAL_WORDS = set("no you we your finbase offer provide service product loan account card against explicitly".split())
 
 GREETING = re.compile(r"(hi+|hello|hey|namaste|good (morning|afternoon|evening))( there)?[\s!.,]*", re.IGNORECASE)
 THANKS = re.compile(r"(ok(ay)?[\s,]*)?(thanks?|thank you|thx|ok(ay)?|great)( so much| a lot)?[\s!.,]*", re.IGNORECASE)
@@ -177,9 +178,19 @@ def has_no_answer(draft: dict, hits: list[Hit], conflicts: list[dict]) -> bool:
     named = {number for point in draft["points"] for number in point["sources"]}
     if draft["status"] == "not_found" or not (named or conflicts):
         return True
-    # "We do not offer that" is a strong claim, so one of the sources has to say it.
-    says_no = any(REFUSAL.search(hits[number - 1].text) for number in named)
-    return draft["status"] == "not_offered" and not says_no
+    return not refusal_is_supported(draft, [hits[number - 1] for number in named])
+
+
+def refusal_is_supported(draft: dict, sources: list[Hit]) -> bool:
+    """"FinBase does not offer this" is a strong claim, so a source has to say it about the same
+    product. The two must share a word that is not a general one, such as "loan"."""
+    said = " ".join(point["text"] for point in draft["points"])
+    lines = [line for hit in sources for line in hit.text.split("\n")]
+    if draft["status"] == "not_offered":
+        lines = [line for line in lines if REFUSAL.search(line)]
+    elif not REFUSAL.search(said):
+        return True
+    return bool(set(keywords(said)) & set(keywords(" ".join(lines))) - GENERAL_WORDS)
 
 
 def rupee_sign(text: str) -> str:
