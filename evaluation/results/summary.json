@@ -238,6 +238,8 @@
    "tune": {
     "found": 0.607,
     "mrr": 0.561,
+    "precision": 0.446,
+    "unique": 0.174,
     "missed": [
      "fd-closed-5-days",
      "atm-no-cash",
@@ -261,6 +263,8 @@
    "final": {
     "found": 0.742,
     "mrr": 0.638,
+    "precision": 0.432,
+    "unique": 0.174,
     "missed": [
      "late-fee-400",
      "loan-18-months",
@@ -275,6 +279,8 @@
    "all": {
     "found": 0.667,
     "mrr": 0.595,
+    "precision": 0.44,
+    "unique": 0.174,
     "missed": [
      "fd-closed-5-days",
      "atm-no-cash",
@@ -309,6 +315,8 @@
    "tune": {
     "found": 0.846,
     "mrr": 0.584,
+    "precision": 0.366,
+    "unique": 0.096,
     "missed": [
      "bank-goes-down",
      "late-fee-7000",
@@ -322,6 +330,8 @@
    "final": {
     "found": 0.79,
     "mrr": 0.646,
+    "precision": 0.325,
+    "unique": 0.088,
     "missed": [
      "late-fee-400",
      "loan-18-months",
@@ -335,6 +345,8 @@
    "all": {
     "found": 0.821,
     "mrr": 0.611,
+    "precision": 0.348,
+    "unique": 0.092,
     "missed": [
      "bank-goes-down",
      "late-fee-7000",
@@ -358,6 +370,8 @@
    "tune": {
     "found": 0.833,
     "mrr": 0.688,
+    "precision": 0.318,
+    "unique": 0.313,
     "missed": [
      "atm-no-cash",
      "late-fee-7000",
@@ -372,6 +386,8 @@
    "final": {
     "found": 0.871,
     "mrr": 0.747,
+    "precision": 0.323,
+    "unique": 0.31,
     "missed": [
      "late-fee-400",
      "loan-18-months",
@@ -382,6 +398,8 @@
    "all": {
     "found": 0.85,
     "mrr": 0.714,
+    "precision": 0.32,
+    "unique": 0.311,
     "missed": [
      "atm-no-cash",
      "late-fee-7000",
@@ -403,6 +421,8 @@
    "tune": {
     "found": 0.91,
     "mrr": 0.798,
+    "precision": 0.354,
+    "unique": 0.349,
     "missed": [
      "bank-goes-down",
      "card-cash-per-day",
@@ -413,6 +433,8 @@
    "final": {
     "found": 0.919,
     "mrr": 0.84,
+    "precision": 0.342,
+    "unique": 0.335,
     "missed": [
      "loan-18-months",
      "code-clause",
@@ -422,6 +444,8 @@
    "all": {
     "found": 0.914,
     "mrr": 0.816,
+    "precision": 0.349,
+    "unique": 0.343,
     "missed": [
      "bank-goes-down",
      "card-cash-per-day",
@@ -438,6 +462,8 @@
    "tune": {
     "found": 0.872,
     "mrr": 0.732,
+    "precision": 0.349,
+    "unique": 0.344,
     "missed": [
      "atm-no-cash",
      "fraud-day-5",
@@ -450,6 +476,8 @@
    "final": {
     "found": 0.903,
     "mrr": 0.817,
+    "precision": 0.29,
+    "unique": 0.284,
     "missed": [
      "age-19",
      "code-clause",
@@ -459,6 +487,8 @@
    "all": {
     "found": 0.886,
     "mrr": 0.77,
+    "precision": 0.323,
+    "unique": 0.317,
     "missed": [
      "atm-no-cash",
      "fraud-day-5",
@@ -477,6 +507,8 @@
    "tune": {
     "found": 0.987,
     "mrr": 0.832,
+    "precision": 0.369,
+    "unique": 0.364,
     "missed": [
      "contactless-3000"
     ]
@@ -484,6 +516,8 @@
    "final": {
     "found": 0.984,
     "mrr": 0.862,
+    "precision": 0.335,
+    "unique": 0.323,
     "missed": [
      "atm-refund-late"
     ]
@@ -491,9 +525,42 @@
    "all": {
     "found": 0.986,
     "mrr": 0.845,
+    "precision": 0.354,
+    "unique": 0.346,
     "missed": [
      "contactless-3000",
      "atm-refund-late"
+    ]
+   }
+  },
+  {
+   "name": "Live search, only in the document of the best match",
+   "tune": {
+    "found": 0.987,
+    "mrr": 0.835,
+    "precision": 0.364,
+    "unique": 0.359,
+    "missed": [
+     "contactless-3000"
+    ]
+   },
+   "final": {
+    "found": 0.968,
+    "mrr": 0.861,
+    "precision": 0.335,
+    "unique": 0.335,
+    "missed": [
+     "fee-change-notice"
+    ]
+   },
+   "all": {
+    "found": 0.979,
+    "mrr": 0.847,
+    "precision": 0.351,
+    "unique": 0.349,
+    "missed": [
+     "fee-change-notice",
+     "contactless-3000"
     ]
    }
   },
@@ -502,6 +569,8 @@
    "tune": {
     "found": 0.936,
     "mrr": 0.752,
+    "precision": 0.344,
+    "unique": 0.338,
     "missed": [
      "atm-no-cash",
      "fraud-day-5",
@@ -511,6 +580,8 @@
    "final": {
     "found": 0.968,
     "mrr": 0.82,
+    "precision": 0.355,
+    "unique": 0.342,
     "missed": [
      "upi-error-u30"
     ]
@@ -518,6 +589,8 @@
    "all": {
     "found": 0.95,
     "mrr": 0.782,
+    "precision": 0.349,
+    "unique": 0.34,
     "missed": [
      "atm-no-cash",
      "fraud-day-5",
@@ -531,6 +604,8 @@
    "tune": {
     "found": 0.91,
     "mrr": 0.78,
+    "precision": 0.354,
+    "unique": 0.349,
     "missed": [
      "bank-goes-down",
      "card-cash-per-day",
@@ -541,6 +616,8 @@
    "final": {
     "found": 0.855,
     "mrr": 0.823,
+    "precision": 0.329,
+    "unique": 0.323,
     "missed": [
      "loan-18-months",
      "code-clause",
@@ -552,6 +629,8 @@
    "all": {
     "found": 0.886,
     "mrr": 0.799,
+    "precision": 0.343,
+    "unique": 0.337,
     "missed": [
      "bank-goes-down",
      "card-cash-per-day",
@@ -562,6 +641,316 @@
      "contactless-3000",
      "atm-refund-late",
      "loan-closed-letter"
+    ]
+   }
+  },
+  {
+   "name": "Plain setup, pieces of 350 characters, top 10",
+   "tune": {
+    "found": 0.731,
+    "mrr": 0.574,
+    "precision": 0.41,
+    "unique": 0.136,
+    "missed": [
+     "atm-no-cash",
+     "late-fee-7000",
+     "tenure-8-lakh",
+     "debit-card-yearly",
+     "card-cash-per-day",
+     "forex-all-cards",
+     "best-lounge-card",
+     "merchant-refund-delay",
+     "hinglish-loan",
+     "code-pay-err",
+     "contactless-3000",
+     "card-machine-refund"
+    ]
+   },
+   "final": {
+    "found": 0.726,
+    "mrr": 0.656,
+    "precision": 0.445,
+    "unique": 0.126,
+    "missed": [
+     "late-fee-400",
+     "fd-tds",
+     "loan-18-months",
+     "code-clause",
+     "atm-refund-late",
+     "neo-in-dubai",
+     "loan-closed-letter",
+     "only-minimum-due",
+     "fund-money-back"
+    ]
+   },
+   "all": {
+    "found": 0.729,
+    "mrr": 0.61,
+    "precision": 0.426,
+    "unique": 0.131,
+    "missed": [
+     "atm-no-cash",
+     "late-fee-7000",
+     "late-fee-400",
+     "tenure-8-lakh",
+     "debit-card-yearly",
+     "card-cash-per-day",
+     "forex-all-cards",
+     "best-lounge-card",
+     "fd-tds",
+     "merchant-refund-delay",
+     "loan-18-months",
+     "hinglish-loan",
+     "code-pay-err",
+     "code-clause",
+     "contactless-3000",
+     "card-machine-refund",
+     "atm-refund-late",
+     "neo-in-dubai",
+     "loan-closed-letter",
+     "only-minimum-due",
+     "fund-money-back"
+    ]
+   }
+  },
+  {
+   "name": "Plain setup, pieces of 1,400 characters",
+   "tune": {
+    "found": 0.701,
+    "mrr": 0.595,
+    "precision": 0.462,
+    "unique": 0.19,
+    "missed": [
+     "fd-closed-5-days",
+     "atm-no-cash",
+     "bank-goes-down",
+     "late-fee-7000",
+     "tenure-8-lakh",
+     "debit-card-yearly",
+     "forex-all-cards",
+     "loan-eligibility",
+     "luxe-waiver-year",
+     "fd-3-years",
+     "merchant-refund-delay",
+     "code-pay-err",
+     "contactless-3000",
+     "card-machine-refund"
+    ]
+   },
+   "final": {
+    "found": 0.694,
+    "mrr": 0.571,
+    "precision": 0.406,
+    "unique": 0.161,
+    "missed": [
+     "age-19",
+     "late-fee-400",
+     "rate-cibil-760",
+     "physical-noc",
+     "loan-18-months",
+     "hinglish-fd",
+     "code-clause",
+     "atm-refund-late",
+     "neo-in-dubai",
+     "loan-closed-letter"
+    ]
+   },
+   "all": {
+    "found": 0.698,
+    "mrr": 0.585,
+    "precision": 0.437,
+    "unique": 0.177,
+    "missed": [
+     "fd-closed-5-days",
+     "atm-no-cash",
+     "age-19",
+     "bank-goes-down",
+     "late-fee-7000",
+     "late-fee-400",
+     "tenure-8-lakh",
+     "rate-cibil-760",
+     "debit-card-yearly",
+     "physical-noc",
+     "forex-all-cards",
+     "loan-eligibility",
+     "luxe-waiver-year",
+     "fd-3-years",
+     "merchant-refund-delay",
+     "loan-18-months",
+     "hinglish-fd",
+     "code-pay-err",
+     "code-clause",
+     "contactless-3000",
+     "card-machine-refund",
+     "atm-refund-late",
+     "neo-in-dubai",
+     "loan-closed-letter"
+    ]
+   }
+  },
+  {
+   "name": "Plain setup, no overlap",
+   "tune": {
+    "found": 0.603,
+    "mrr": 0.542,
+    "precision": 0.477,
+    "unique": 0.174,
+    "missed": [
+     "fd-minimum",
+     "fd-closed-5-days",
+     "atm-no-cash",
+     "bank-goes-down",
+     "late-fee-7000",
+     "fd-4-years",
+     "metal-card-replace",
+     "debit-card-yearly",
+     "forex-all-cards",
+     "luxe-waiver-year",
+     "fd-3-years",
+     "merchant-refund-delay",
+     "follow-foreclose",
+     "hinglish-loan",
+     "code-pay-err",
+     "contactless-3000",
+     "card-machine-refund"
+    ]
+   },
+   "final": {
+    "found": 0.677,
+    "mrr": 0.635,
+    "precision": 0.477,
+    "unique": 0.194,
+    "missed": [
+     "late-fee-400",
+     "physical-noc",
+     "loan-18-months",
+     "follow-senior",
+     "code-clause",
+     "fee-change-notice",
+     "atm-refund-late",
+     "neo-in-dubai",
+     "loan-closed-letter",
+     "only-minimum-due"
+    ]
+   },
+   "all": {
+    "found": 0.636,
+    "mrr": 0.584,
+    "precision": 0.477,
+    "unique": 0.183,
+    "missed": [
+     "fd-minimum",
+     "fd-closed-5-days",
+     "atm-no-cash",
+     "bank-goes-down",
+     "late-fee-7000",
+     "late-fee-400",
+     "fd-4-years",
+     "metal-card-replace",
+     "debit-card-yearly",
+     "physical-noc",
+     "forex-all-cards",
+     "luxe-waiver-year",
+     "fd-3-years",
+     "merchant-refund-delay",
+     "loan-18-months",
+     "follow-foreclose",
+     "follow-senior",
+     "hinglish-loan",
+     "code-pay-err",
+     "code-clause",
+     "fee-change-notice",
+     "contactless-3000",
+     "card-machine-refund",
+     "atm-refund-late",
+     "neo-in-dubai",
+     "loan-closed-letter",
+     "only-minimum-due"
+    ]
+   }
+  },
+  {
+   "name": "Plain setup, overlap of 200",
+   "tune": {
+    "found": 0.581,
+    "mrr": 0.57,
+    "precision": 0.431,
+    "unique": 0.169,
+    "missed": [
+     "loan-foreclose-26m",
+     "fd-closed-5-days",
+     "atm-no-cash",
+     "fraud-day-5",
+     "sleeping-account",
+     "bank-goes-down",
+     "late-fee-7000",
+     "tenure-8-lakh",
+     "fd-4-years",
+     "debit-card-yearly",
+     "forex-all-cards",
+     "loan-eligibility",
+     "luxe-waiver-year",
+     "merchant-refund-delay",
+     "follow-atm",
+     "hinglish-loan",
+     "code-pay-err",
+     "contactless-3000",
+     "card-machine-refund"
+    ]
+   },
+   "final": {
+    "found": 0.677,
+    "mrr": 0.605,
+    "precision": 0.458,
+    "unique": 0.181,
+    "missed": [
+     "late-fee-400",
+     "loan-18-months",
+     "follow-senior",
+     "code-clause",
+     "fee-change-notice",
+     "atm-refund-late",
+     "neo-in-dubai",
+     "loan-closed-letter",
+     "only-minimum-due",
+     "fund-money-back"
+    ]
+   },
+   "all": {
+    "found": 0.624,
+    "mrr": 0.585,
+    "precision": 0.443,
+    "unique": 0.174,
+    "missed": [
+     "loan-foreclose-26m",
+     "fd-closed-5-days",
+     "atm-no-cash",
+     "fraud-day-5",
+     "sleeping-account",
+     "bank-goes-down",
+     "late-fee-7000",
+     "late-fee-400",
+     "tenure-8-lakh",
+     "fd-4-years",
+     "debit-card-yearly",
+     "forex-all-cards",
+     "loan-eligibility",
+     "luxe-waiver-year",
+     "merchant-refund-delay",
+     "loan-18-months",
+     "follow-senior",
+     "follow-atm",
+     "hinglish-loan",
+     "code-pay-err",
+     "code-clause",
+     "fee-change-notice",
+     "contactless-3000",
+     "card-machine-refund",
+     "atm-refund-late",
+     "neo-in-dubai",
+     "loan-closed-letter",
+     "only-minimum-due",
+     "fund-money-back"
     ]
    }
   }

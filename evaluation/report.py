@@ -118,10 +118,11 @@ def print_tables(systems: dict, search: list[dict]) -> None:
             values = [system[part][key] for system in shown]
             print(f"| {label} | " + " | ".join(map(cell, values)) + " |")
 
-    print("\n| Search setup | Found, all | Rank | Found, final | Rank |\n|---|---|---|---|---|")
+    print("\n| Search setup | Found | Rank | Precision | Without copies | Found, final |\n|---|---|---|---|---|---|")
     for row in search:
-        cells = [f"{row[part]['found']:.0%} | {row[part]['mrr']:.2f}" for part in ("all", "final")]
-        print(f"| {row['name']} | " + " | ".join(cells) + " |")
+        every = row["all"]
+        cells = [f"{every['found']:.0%}", *(f"{every[name]:.2f}" for name in ("mrr", "precision", "unique"))]
+        print(f"| {row['name']} | " + " | ".join(cells) + f" | {row['final']['found']:.0%} |")
 
 
 if __name__ == "__main__":

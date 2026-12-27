@@ -31,16 +31,16 @@ SCHEMA = {
 
 
 class PlainAssistant:
-    def __init__(self, order: list[str]):
+    def __init__(self, order: list[str], size: int = SIZE, overlap: int = OVERLAP):
         self.order = order
         self.pieces = []
         for filename, (_, name) in DOCUMENTS.items():
             with pymupdf.open(PDF_FOLDER / filename) as pdf:
                 for page in pdf:
                     text = page.get_text()
-                    for start in range(0, len(text), SIZE - OVERLAP):
+                    for start in range(0, len(text), size - overlap):
                         piece = {"document": name, "page": page.number + 1, "title": ""}
-                        self.pieces.append({**piece, "text": text[start : start + SIZE]})
+                        self.pieces.append({**piece, "text": text[start : start + size]})
         self.embedder = Embedder(MODEL_FOLDER)
         texts = [piece["text"] for piece in self.pieces]
         vectors = np.vstack([self.embedder.encode(texts[i : i + 32]) for i in range(0, len(texts), 32)])

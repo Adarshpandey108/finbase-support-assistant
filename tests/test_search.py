@@ -1,7 +1,7 @@
 import pytest
 
 from evaluation.run import has_all, load_questions
-from evaluation.search import measure
+from evaluation.search import average, measure
 
 
 def test_the_expected_facts_of_all_questions_are_in_the_pdfs(search):
@@ -12,8 +12,10 @@ def test_the_expected_facts_of_all_questions_are_in_the_pdfs(search):
 
 
 def test_finds_the_facts_for_the_tuning_questions(search):
-    questions = [q for q in load_questions("tune") if q.get("evidence")]
-    result = measure(lambda q: [f"{hit.title}\n{hit.text}" for hit in search.find(q)], questions)
+    def find(question):
+        return [f"{hit.title}\n{hit.text}" for hit in search.find(question)]
+
+    result = average([measure(find, q) for q in load_questions("tune") if q.get("evidence")])
     assert result["found"] >= 0.95, f"missed: {result['missed']}"
 
 
