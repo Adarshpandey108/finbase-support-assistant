@@ -1,0 +1,278 @@
+# FinBase support assistant
+
+Answers customer questions from FinBase's six policy PDFs. Every line of an answer shows the section and page it comes from. If the PDFs do not have the answer, the app says so. If the PDFs contradict each other, it shows both versions.
+
+![An answer with its source next to it](docs/screenshot.png)
+
+## Results
+
+36 test questions were kept aside while the app was built. They were asked once at the end, to this app and to a plain RAG setup with the same LLM: raw PDF text, cut every 700 characters, the four closest pieces.
+
+| | Plain setup | This app |
+|---|---|---|
+| Correct answers | 24 of 36 | **35 of 36** |
+| Needed facts that the search finds | 74% | **98%** |
+| Answers fully supported by the cited text | 19 of 19 | 28 of 28 |
+| Median time for one answer | 1.1 s | 1.9 s |
+
+Both setups give the LLM about the same amount of PDF text, 2,800 characters. The difference comes from cleaning the PDFs and from the search. [How it was tested](#how-it-was-tested) has the details and the mistakes.
+
+## How it works
+
+```mermaid
+flowchart TB
+  subgraph once["Once, when the PDFs change"]
+    direction LR
+    A[6 policy PDFs] --> B[Read text and tables,<br/>fix the ₹ sign]
+    B --> C[Split into sections<br/>and FAQs, merge copies]
+    C --> D[Embed each section,<br/>table row and bullet]
+    D --> E[(FAISS index)]
+  end
+  subgraph each["For every question"]
+    direction LR
+    Q[Question] --> W[Rewrite it, only for<br/>follow-ups and<br/>weak matches]
+    W --> S[Search by meaning<br/>and by keyword]
+    S --> T[Top 5<br/>sections]
+    T --> L[LLM writes points<br/>and names a source<br/>for each]
+    L --> K{Every number<br/>in its source?}
+    K -- yes --> P[Answer with<br/>section and page]
+    K -- "no: one retry" --> L
+  end
+  once --> each
+```
+
+### 1. Reading the PDFs
+
+The files look clean, but they are not. Most wrong answers would start here, so this step got the most care.
+
+| Problem in the PDFs | What the code does |
+|---|---|
+| The ₹ sign is a black square drawn in another font. PDF libraries read it as the letter "I", so ₹1,000 becomes "I1,000". | Puts ₹ back by checking the font, so a real letter "I" is never touched. |
+| The 600 FAQs are 60 different ones, each repeated ten times. Another 90 sections are copies too. | Merges the copies, so they cannot fill up the search results. Each copy keeps its own number, page and codes. |
+| Page breaks cut tables in two. | Joins them again, even when only one row is left on the next page. |
+| Two amounts have their commas in the wrong place, such as "₹1,00,0". | Writes every amount the Indian way: ₹1,000. |
+| Four loan FAQs name the wrong section. They say 4.2 for foreclosure, but the rule is in 6.2. | Corrects the number and tells the reader about it in the source view. |
+| Eight rules contradict another part of the PDFs. Stamp duty is ₹150 to ₹400 in one section and ₹150 to ₹350 in another. | Keeps a checked list in [known_issues.json](data/known_issues.json) and shows both versions (step 5). |
+
+Code: [read_pdf.py](ingest/read_pdf.py) and [chunk.py](ingest/chunk.py).
+
+### 2. Chunks
+
+One chunk is one section or one FAQ, because that is how the policies are written: one section, one topic. The result is 123 chunks. The middle one has 178 characters and the longest 1,548, so they need no further cutting and no overlap.
+
+Long sections have a weakness. A fee table with ten rows becomes one vector that only means "a table about fees", so a question about one row does not match it well. That is why every table row and bullet also gets its own vector, with the section heading in front. The search uses these small pieces, but the LLM always gets the full section.
+
+### 3. Embeddings and vector store
+
+- **Embedding model:** `all-MiniLM-L6-v2` with 384 dimensions. It runs inside the app through ONNX Runtime, so searching needs no API key, costs nothing and takes about 2 ms.
+- **Vector store:** FAISS with a flat index. It compares the question with all 437 vectors, so the result is exact. The index is a 655 KB file in this repository. A vector database server would add a network call and a second service without finding anything better at this size.
+
+### 4. Search
+
+- **By meaning and by keyword.** The vector search understands "my account is sleeping". BM25 keyword search is better at names and exact terms. Both lists are joined with reciprocal rank fusion, where the keyword list counts half.
+- **Codes.** `PAY-ERR-1203` and `PAY-ERR-1303` look the same to an embedding model, so codes are looked up directly.
+- **Follow-up questions.** "And after 2 years?" means nothing on its own, so the LLM first rewrites it as a full question using the last three turns. The same happens when the best match is weak, which is common with Hinglish. Other questions skip this step and save one LLM call.
+
+### 5. Writing the answer
+
+- **Model:** Gemini 3.5 Flash-Lite, with gpt-oss-120b on Groq as the backup when Gemini is busy, slow or out of quota. The task is to copy facts out of five short sections, so a small and fast model is enough. Temperature is 0.
+- **Fixed format:** The model has to return JSON with a status and a list of points, and every point names its sources. The prompt is in [prompts.py](app/prompts.py).
+- **Contradictions:** The model gets the known contradictions of the five sections, and each one says what it is about. The model only decides which of them fit the question. The app then shows the checked text from the list, so the model cannot garble it.
+
+### 6. Checking the answer
+
+Plain code checks every answer before the customer sees it ([answer.py](app/answer.py)):
+
+- Every point must name a source that was really given to the model.
+- Every number in a point must be in the source it names, or in the question. If not, the model gets one more try. If that fails too, the app shows the sections without an answer.
+- "FinBase does not offer this" needs a source that says so. The PDFs never mention home loans, so the app answers "not in the documents" and not "we do not offer them".
+- Section, page and link come from the index. The model never writes them.
+
+## How it was tested
+
+There are 82 questions in [questions.json](evaluation/questions.json). Each one lists the facts a right answer needs and the words in the PDFs that prove them. They cover reworded questions, table rows, follow-ups, Hinglish, contradictions, things FinBase does not offer, things the PDFs never mention, and attempts to push the assistant off its rules.
+
+46 questions were used while building, so the app is tuned to them. The other 36 were kept aside and asked once, after everything was finished. Only those give a fair score.
+
+**Search**, measured without an LLM on the 70 questions that the PDFs answer. "Found" is how often the needed facts are in the top five results (recall@5). "Rank" is 1 when a right section comes first, 0.5 when it comes second, and so on (mean reciprocal rank).
+
+| Search setup | Found, all 70 | Rank | Found, 31 kept aside | Rank |
+|---|---|---|---|---|
+| Plain setup | 67% | 0.59 | 74% | 0.64 |
+| Plain setup, top 15 instead of top 5 | 82% | 0.61 | 79% | 0.65 |
+| Cleaned, one vector for each section | 85% | 0.71 | 87% | 0.75 |
+| Also one vector for each row and bullet | 91% | 0.82 | 92% | 0.84 |
+| Keyword search alone | 89% | 0.77 | 90% | 0.82 |
+| **Meaning and keywords together (live)** | **99%** | **0.84** | **98%** | **0.86** |
+| Live search, then a re-ranker | 95% | 0.78 | 97% | 0.82 |
+| Rows and bullets with bge-small-en-v1.5 | 89% | 0.80 | 86% | 0.82 |
+
+**Answers** to the 36 questions kept aside:
+
+| | Plain setup | This app |
+|---|---|---|
+| Correct answers | 24 of 36 | **35 of 36** |
+| Correct when the PDFs have the answer | 19 of 31 | 30 of 31 |
+| Said "not in the documents" when it is not there | 5 of 5 | 5 of 5 |
+| Shows the section that has the answer | 18 of 19 | 28 of 28 |
+| Every number is in the cited text | 19 of 19 | 28 of 28 |
+| Fully supported by the cited text (LLM judge) | 19 of 19 | 28 of 28 |
+| Median time | 1.1 s | 1.9 s |
+| 95% of the answers are faster than | 4.2 s | 5.0 s |
+| LLM calls for one question | 1 | 1.31 |
+| Tokens in / out | 703 / 42 | 1,714 / 94 |
+| Cost of 1,000 questions on the [paid plan](https://ai.google.dev/gemini-api/docs/pricing) | $0.31 | $0.75 |
+
+- *Correct* is checked by code: the needed facts are in the answer, and known wrong ones are not.
+- *Shows the section* means that the cited text really has the needed fact.
+- *Fully supported* is decided by a second LLM (Qwen 3.8 on Groq), which reads each point next to its cited text. It writes none of the answers, so no model grades its own work. To test the judge itself, it also got eight false answers. Their numbers are all in the cited section or in the question, so the app's own number check would let them pass. The judge caught all eight.
+- The last checks only count questions that got an answer. All 12 mistakes of the plain setup were "not in the documents". In 11 of them, its search had not found all of the needed text.
+
+The mistakes, and what this test cannot show:
+
+- **The one wrong answer** was to "What does clause PL-REG-042 say?" The search found the right FAQ, but the text for the LLM did not show the clause number. So the LLM said that the clause is not in the documents. This is fixed now and has a test. The score above is from before the fix.
+- **One label was wrong.** For the question about a missed EMI, the search test looked for "2" where the PDF says "2.0%", so no setup could pass it. It was corrected after the run. That raised the search score of every setup by the same amount and changed no answer score.
+- **36 questions are few.** One answer is almost 3%, so a small difference between two setups means little.
+- **The questions were written while reading the PDFs.** Real customers write less clearly, so expect a lower score with them.
+- **The contradictions come from a list made by hand.** The test shows that the app uses the list, not that the list is complete.
+
+## What was tried and left out
+
+| Tried | Result |
+|---|---|
+| A re-ranker (`ms-marco-MiniLM-L-6-v2` on the top 12) | Found fewer facts, 95% instead of 99%, and put the right section first less often. It also adds about 146 ms. |
+| `bge-small-en-v1.5` as the embedding model | Not better: 89% where MiniLM finds 91%, with the same chunks and no keyword search. It is also about four times slower here. |
+| A score limit to detect missing answers | Does not work. A made-up "Platinum credit card" scores 0.73, and a real question about fraud scores 0.39. The LLM reads the sections and decides. |
+| A confidence percentage | Left out for the same reason. It would look exact and mean little. The app says what it checked, and the API returns the similarity of each source. |
+| Streaming | Left out on purpose. Every answer is checked before it is shown, so a wrong number never appears on the screen. |
+
+## Run it on your computer
+
+You need Python 3.13, Node 22 or newer, and one free API key.
+
+```bash
+git clone https://github.com/Adarshpandey108/finbase-support-assistant.git
+cd finbase-support-assistant
+
+python3.13 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python ingest/get_model.py         # downloads the embedding model once, 91 MB
+
+cp .env.example .env               # then put your key in .env
+cd web && npm ci && npm run build && cd ..
+
+uvicorn app.main:app --port 8000   # open http://localhost:8000
+```
+
+The search index is already in the repository. To build it again from the PDFs, or to run the tests:
+
+```bash
+pip install -r requirements-dev.txt
+python -m ingest.build             # PDFs -> data/index
+pytest                             # needs no API key
+
+python -m evaluation.search        # compares the search setups, needs no API key
+python -m evaluation.run gemini    # asks all test questions
+python -m evaluation.judge gemini  # another LLM checks the answers against their sources
+python -m evaluation.judge planted # eight false answers, to test that LLM
+python -m evaluation.report        # writes the tables of this README
+```
+
+### Environment variables
+
+| Name | Needed | What it is |
+|---|---|---|
+| `GEMINI_API_KEY` | One of the two | Main model. Free key: https://aistudio.google.com/apikey |
+| `GROQ_API_KEY` | One of the two | Backup model. Free key: https://console.groq.com/keys |
+| `GEMINI_MODEL` | No | Default: `gemini-3.5-flash-lite` |
+| `GROQ_MODEL` | No | Default: `openai/gpt-oss-120b` |
+
+## API
+
+Interactive docs are at `/docs`, for example http://localhost:8000/docs.
+
+| Method | Path | What it does |
+|---|---|---|
+| `POST` | `/api/ask` | Answers a question |
+| `GET` | `/api/documents` | Lists the six policy PDFs |
+| `GET` | `/api/health` | Shows if the app is running and how many chunks it has |
+
+```bash
+curl -X POST http://localhost:8000/api/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "I want to close my personal loan after 26 months. What is the charge?", "history": []}'
+```
+
+`history` is optional. It holds up to three earlier turns, `[{"question": "...", "answer": "..."}]`, so the server does not have to store conversations.
+
+The reply, with only the first of its three sources:
+
+```json
+{
+  "status": "answered",
+  "message": "",
+  "points": [
+    {
+      "text": "If the personal loan is foreclosed after completing 24 months, the applicable charge is 1.5% of the outstanding principal plus 18% GST.",
+      "sources": [1, 2, 3]
+    }
+  ],
+  "conflicts": [],
+  "sources": [
+    {
+      "number": 1,
+      "document": "Personal Loans",
+      "section": "Section 6.2",
+      "title": "Foreclosure Charges & Rules",
+      "page": 3,
+      "text": "• The applicable foreclosure charge is 3% of the outstanding principal ...",
+      "note": "",
+      "link": "/pdfs/sample_5.pdf#page=3",
+      "score": 0.557
+    }
+  ],
+  "searched_for": "I want to close my personal loan after 26 months. What is the charge?",
+  "model": "gemini-3.5-flash-lite",
+  "seconds": 3.42
+}
+```
+
+`conflicts` has the same form as `points`. It is filled when the documents contradict each other on the question.
+
+| `status` | Meaning |
+|---|---|
+| `answered` | The documents answer the question. |
+| `not_offered` | The documents say that FinBase does not offer this. |
+| `not_found` | The documents do not answer the question. |
+| `unconfirmed` | The answer did not pass the checks, so only the closest sections are shown. |
+| `unavailable` | No LLM could be reached, so only the closest sections are shown. |
+
+A visitor can ask 12 questions a minute. After that the API returns 429.
+
+## Files
+
+```
+data/pdfs, data/index    the six policies and the search index made from them
+data/known_issues.json   mistakes and contradictions found in the PDFs
+ingest/                  PDFs -> clean chunks -> index
+app/                     search, prompts, LLM calls, answer checks, API
+web/                     the page (React)
+evaluation/              test questions, scoring, results
+tests/                   unit and API tests, no API key needed
+```
+
+## Deployment
+
+The app runs on Vercel as one Python function that also serves the page. [vercel.json](vercel.json) builds the page and downloads the embedding model during the build. To deploy your own copy, import the repository in Vercel and add the two keys as environment variables.
+
+The logs have one line for each question with its status, model, tokens, time and the sections used. The question itself is not logged, because people paste card and account numbers into support chats.
+
+## Limits and next steps
+
+- **The check covers numbers, not words.** A wrong condition written in words can still pass. The next step is a small second model that checks each sentence against its source.
+- **The contradictions were listed by hand.** That works for six documents. For more, an LLM could compare sections about the same topic and a person could confirm what it finds.
+- **The reader fits these PDFs.** It relies on their fonts and headings. The tests fail if a new version breaks something, but a very different layout needs new rules.
+- **The test questions are not from real customers.** Thumbs up and down on each answer would show what people really ask, and every bad answer could become a new test question.
+- **It does not calculate.** It says "3% of the outstanding principal", not the amount in rupees. That should be done by code and not by an LLM.
+- **Free plans are slow at busy times.** Gemini allows 15 calls a minute. The cache and the visitor limit live in the memory of one server, so many visitors would need a shared store such as Redis.
