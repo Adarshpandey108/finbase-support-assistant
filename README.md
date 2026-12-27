@@ -20,7 +20,7 @@ Both setups give the LLM about the same amount of PDF text, 2,800 characters. Th
 ## How it works
 
 ```mermaid
-flowchart TB
+flowchart BT
   subgraph once["Once, when the PDFs change"]
     direction LR
     A[6 policy PDFs] --> B[Read text and tables,<br/>fix the ₹ sign]
