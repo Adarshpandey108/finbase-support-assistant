@@ -15,15 +15,6 @@ DOCUMENTS = {
     "sample_6.pdf": ("kyc", "KYC & Security"),
 }
 
-# Four loan FAQs quote a rule but name the wrong section for it. test_chunks.py checks that
-# every other FAQ points to a section that really has the numbers it quotes.
-WRONG_SECTION = {
-    "loans-faq-1": ("4.2", "6.2"),
-    "loans-faq-2": ("4.2", "6.2"),
-    "loans-faq-3": ("4.2", "6.2"),
-    "loans-faq-4": ("4.1", "6.1"),
-}
-
 CODE = re.compile(r"\b[A-Z]{2,}(?:-[A-Z0-9]+)*-\d{3,}\b")  # PL-REG-041, PAY-ERR-1203
 
 
@@ -36,18 +27,28 @@ class Chunk:
     page: int
     text: str
     parent: str = ""  # title of the main section, for sub-sections
-    note: str = ""
+    note: str = ""  # a mistake in the PDF that was corrected here
     clause: str = ""  # reference code of an FAQ, such as PL-REG-001
     copies: list[dict] = field(default_factory=list)  # other places in the PDF with the same text
 
 
-def load_documents(folder: Path) -> tuple[list[dict], list[Chunk]]:
+def load_documents(folder: Path, wrong_sections: list[dict]) -> tuple[list[dict], list[Chunk]]:
     documents, chunks = [], []
     for filename, (doc, name) in DOCUMENTS.items():
         blocks = read_pdf(folder / filename)
         documents.append({"id": doc, "name": name, "file": filename, **_front_page(blocks)})
         chunks += split(doc, blocks)
+    _correct_section_numbers(chunks, wrong_sections)
     return documents, chunks
+
+
+def _correct_section_numbers(chunks: list[Chunk], wrong_sections: list[dict]) -> None:
+    by_id = {chunk.id: chunk for chunk in chunks}
+    for wrong in wrong_sections:
+        chunk = by_id[wrong["chunk"]]
+        printed, correct = f"Section {wrong['printed']}", f"Section {wrong['correct']}"
+        chunk.text = chunk.text.replace(printed, correct)
+        chunk.note = f"The PDF says {printed} here, but the rule is in {correct}."
 
 
 def split(doc: str, blocks: list[Block]) -> list[Chunk]:
@@ -140,12 +141,6 @@ def _faqs(doc: str, blocks: list[Block]) -> list[Chunk]:
             faqs[question, answer] = Chunk(
                 chunk_id, doc, section, question, heading.page, answer, clause=clause
             )
-
-    for chunk in faqs.values():
-        if chunk.id in WRONG_SECTION:
-            wrong, right = WRONG_SECTION[chunk.id]
-            chunk.text = chunk.text.replace(f"Section {wrong}", f"Section {right}")
-            chunk.note = f"The PDF says Section {wrong} here, but the rule is in Section {right}."
 
     # The lines under each answer are the same in all 100 FAQs, apart from a few that only carry
     # an internal code. Some hold real facts, such as the time limit to dispute a card bill.

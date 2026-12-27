@@ -39,6 +39,7 @@ class Search:
     def __init__(self, index_folder: Path, model_folder: Path):
         data = json.loads((index_folder / "chunks.json").read_text())
         self.documents = {document["id"]: document for document in data["documents"]}
+        self.conflicts = data["conflicts"]
         self.chunks = data["chunks"]
         self.owner = [piece["chunk"] for piece in data["pieces"]]
         self.vectors = faiss.read_index(str(index_folder / "vectors.faiss"))
@@ -58,6 +59,11 @@ class Search:
         best = [chunk for chunk in sorted(points, key=points.get, reverse=True) if chunk not in exact]
         order = [*exact, *best][:keep]
         return [self._hit(chunk, meaning[chunk], exact.get(chunk)) for chunk in order]
+
+    def conflicts_between(self, hits: list[Hit]) -> list[dict]:
+        """Known contradictions that one of these sections is part of."""
+        found = {hit.id for hit in hits}
+        return [conflict for conflict in self.conflicts if found & set(conflict["chunks"])]
 
     def _by_meaning(self, question: str) -> dict[int, float]:
         scores, rows = self.vectors.search(self.embedder.encode([question]), self.vectors.ntotal)

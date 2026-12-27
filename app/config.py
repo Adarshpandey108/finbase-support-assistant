@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 PDF_FOLDER = ROOT / "data" / "pdfs"
+KNOWN_ISSUES = ROOT / "data" / "known_issues.json"
 INDEX_FOLDER = ROOT / "data" / "index"
 MODEL_FOLDER = ROOT / "models" / "all-MiniLM-L6-v2"
 WEB_FOLDER = ROOT / "web" / "dist"

@@ -6,8 +6,8 @@ from app import main
 QUESTION = "What is the minimum monthly income for a salaried personal loan?"
 ANSWER = {
     "status": "answered",
+    "disagreements": [],
     "points": [{"text": "You need at least Rs. 25,000 a month.", "sources": [1]}],
-    "differs": False,
 }
 
 

@@ -48,7 +48,7 @@ class Source(BaseModel):
     title: str
     page: int
     text: str
-    note: str = Field(description="A known mistake in the PDF at this place, if there is one")
+    note: str = Field(description="A mistake in the PDF at this place that was corrected")
     link: str
     score: float = Field(description="Similarity with the question, from 0 to 1")
 
@@ -62,7 +62,7 @@ class Answer(BaseModel):
     status: str = Field(description="answered, not_offered, not_found, unconfirmed or unavailable")
     message: str
     points: list[Point]
-    differs: bool = Field(description="True if the documents give different values")
+    conflicts: list[Point] = Field(description="Where the documents contradict each other on this question")
     sources: list[Source]
     searched_for: str = Field(description="The question that was searched, after any rewriting")
     model: str
@@ -85,8 +85,9 @@ def ask(body: Question, request: Request) -> Answer:
             cache[key] = reply
 
     # The question itself is not logged: people paste card and account numbers into support chats.
-    fields = ("status", "differs", "model", "llm_calls", "tokens_in", "tokens_out", "seconds")
+    fields = ("status", "model", "llm_calls", "tokens_in", "tokens_out", "seconds")
     line = {name: reply[name] for name in fields}
+    line["conflicts"] = len(reply["conflicts"])
     line["sections"] = [source["id"] for source in reply["sources"]]
     line["best_score"] = max((source["score"] for source in reply["sources"]), default=0)
     log.info(json.dumps(line))

@@ -8,12 +8,17 @@ from app import llm, prompts
 from app.search import Hit, Search
 from app.text import numbers
 
-ORDER = ["groq", "gemini"]
+ORDER = ["gemini", "groq"]  # Gemini has the bigger free daily limit, Groq is the backup
 UNRELATED = 0.2  # below this nothing in the PDFs is even close, so the LLM is not asked
 WEAK_MATCH = 0.45  # below this the question is rewritten in plain English and searched again
 
 REFUSAL = re.compile(r"does not (?:offer|provide)|prohibited", re.IGNORECASE)
 
+GREETING = re.compile(r"(hi+|hello|hey|namaste|good (morning|afternoon|evening))( there)?[\s!.,]*", re.IGNORECASE)
+THANKS = re.compile(r"(ok(ay)?[\s,]*)?(thanks?|thank you|thx|ok(ay)?|great)( so much| a lot)?[\s!.,]*", re.IGNORECASE)
+
+HELLO = "Hello! What would you like to know about your FinBase account, card, loan, deposit or payment?"
+WELCOME = "You are welcome. Ask me if you need anything else."
 NOT_FOUND = "I could not find this in FinBase's documents, so I won't guess."
 UNCONFIRMED = "I found related sections, but I could not confirm an exact answer from them. Please check them below."
 UNAVAILABLE = "The answer writer is busy right now. These are the sections that match your question best."
@@ -24,7 +29,7 @@ class Reply:
     status: str  # answered, not_offered, not_found, unconfirmed or unavailable
     message: str = ""
     points: list[dict] = field(default_factory=list)
-    differs: bool = False
+    conflicts: list[dict] = field(default_factory=list)
     sources: list[dict] = field(default_factory=list)
     searched_for: str = ""
     model: str = ""
@@ -40,6 +45,11 @@ class Assistant:
         self.order = order
 
     def reply(self, question: str, history: list[dict] | None = None) -> Reply:
+        if GREETING.fullmatch(question):
+            return Reply(status="answered", message=HELLO)
+        if THANKS.fullmatch(question):
+            return Reply(status="answered", message=WELCOME)
+
         started = time.perf_counter()
         reply = Reply(status="")
         try:
@@ -70,32 +80,50 @@ class Assistant:
         return self._ask(prompts.REWRITE, message, prompts.REWRITE_SCHEMA, reply)["question"]
 
     def _write(self, question: str, hits: list[Hit], reply: Reply) -> None:
-        message = self._message(question, hits, reply.searched_for)
+        conflicts = self.search.conflicts_between(hits)
+        message = self._message(question, hits, conflicts, reply.searched_for)
+        # Numbers a point may contain besides the ones in its own sources.
+        known = numbers(" ".join([question, reply.searched_for, *(c["note"] for c in conflicts)]))
+
         draft = self._ask(prompts.ANSWER, message, prompts.ANSWER_SCHEMA, reply)
-        asked = numbers(f"{question} {reply.searched_for}")
-        problems = find_problems(draft, hits, asked)
+        problems = find_problems(draft, hits, known)
         if problems:
             again = f"{message}\n\n{prompts.RETRY.format(problems=problems)}"
             draft = self._ask(prompts.ANSWER, again, prompts.ANSWER_SCHEMA, reply)
-            problems = find_problems(draft, hits, asked)
+            problems = find_problems(draft, hits, known)
+        text = " ".join(point["text"] for point in draft["points"])
+        chosen = [
+            conflict
+            for number, conflict in enumerate(conflicts, start=1)
+            if number in draft["disagreements"] or is_about(text, conflict)
+        ]
 
         if problems:
             reply.status, reply.message = "unconfirmed", UNCONFIRMED
             reply.sources = self._sources(hits[:3])
-        elif has_no_answer(draft, hits):
+        elif has_no_answer(draft, hits, chosen):
             reply.status, reply.message = "not_found", NOT_FOUND
             reply.sources = self._sources(hits[:3])
         else:
-            reply.status, reply.differs = draft["status"], draft["differs"]
-            self._attach_sources(draft["points"], hits, reply)
+            reply.status = draft["status"]
+            points = [
+                {"text": point["text"], "sources": exact_sources(point, hits, known)}
+                for point in draft["points"]
+                if point["sources"]
+            ]
+            self._attach_sources(points, chosen, hits, reply)
 
-    def _message(self, question: str, hits: list[Hit], searched_for: str) -> str:
-        sources = "\n\n".join(
+    def _message(self, question: str, hits: list[Hit], conflicts: list[dict], searched_for: str) -> str:
+        parts = [
             f"[{number}] {self.search.documents[hit.doc]['name']}, {hit.section}: {hit.title}\n{hit.text}"
             for number, hit in enumerate(hits, start=1)
-        )
-        sources = sources.replace("₹", "Rs. ")  # Gemini sometimes garbles the ₹ sign in its replies
-        meaning = f"\n(It means: {searched_for})" if searched_for != question else ""
+        ]
+        if conflicts:
+            listed = [f"{n}. Only about {c['about']}: {c['note']}" for n, c in enumerate(conflicts, start=1)]
+            parts.append("Known disagreements:\n" + "\n".join(listed))
+        # Gemini sometimes garbles the ₹ sign in its replies, so it only sees "Rs."
+        sources = "\n\n".join(parts).replace("₹", "Rs. ")
+        meaning = f"\n(In plain English: {searched_for})" if searched_for != question else ""
         return f"Sources:\n\n{sources}\n\nCustomer's question: {question}{meaning}"
 
     def _ask(self, system: str, user: str, schema: dict, reply: Reply) -> dict:
@@ -106,18 +134,26 @@ class Assistant:
         reply.llm_calls += 1
         return result.data
 
-    def _attach_sources(self, points: list[dict], hits: list[Hit], reply: Reply) -> None:
+    def _attach_sources(self, points: list[dict], conflicts: list[dict], hits: list[Hit], reply: Reply) -> None:
         """Number the sources in the order the answer uses them, with the policy rule before the FAQ."""
+        noted = [
+            {"text": c["note"], "sources": [n for n, hit in enumerate(hits, start=1) if hit.id in c["chunks"]]}
+            for c in conflicts
+        ]
         used: list[int] = []
-        for point in points:
+        for point in points + noted:
             for number in sorted(point["sources"], key=lambda n: hits[n - 1].section.startswith("FAQ")):
                 if number not in used:
                     used.append(number)
         reply.sources = self._sources([hits[number - 1] for number in used])
-        reply.points = [
-            {"text": rupee_sign(point["text"]), "sources": sorted({used.index(n) + 1 for n in point["sources"]})}
-            for point in points
-        ]
+
+        def renumbered(group: list[dict]) -> list[dict]:
+            return [
+                {"text": rupee_sign(p["text"]), "sources": sorted({used.index(n) + 1 for n in p["sources"]})}
+                for p in group
+            ]
+
+        reply.points, reply.conflicts = renumbered(points), renumbered(noted)
 
     def _sources(self, hits: list[Hit]) -> list[dict]:
         return [
@@ -131,9 +167,15 @@ class Assistant:
         ]
 
 
-def has_no_answer(draft: dict, hits: list[Hit]) -> bool:
+def is_about(answer: str, conflict: dict) -> bool:
+    """Show a contradiction also when the LLM did not choose it but wrote about it anyway.
+    Otherwise the answer would quietly give only one of the two versions."""
+    return "words" in conflict and re.search(conflict["words"], answer, re.IGNORECASE) is not None
+
+
+def has_no_answer(draft: dict, hits: list[Hit], conflicts: list[dict]) -> bool:
     named = {number for point in draft["points"] for number in point["sources"]}
-    if draft["status"] == "not_found" or not named:
+    if draft["status"] == "not_found" or not (named or conflicts):
         return True
     # "We do not offer that" is a strong claim, so one of the sources has to say it.
     says_no = any(REFUSAL.search(hits[number - 1].text) for number in named)
@@ -144,9 +186,22 @@ def rupee_sign(text: str) -> str:
     return re.sub(r"\bRs\.?\s*(?=\d)", "₹", text)
 
 
-def find_problems(draft: dict, hits: list[Hit], asked: set[str]) -> str:
+def exact_sources(point: dict, hits: list[Hit], known: set[str]) -> list[int]:
+    """The LLM often names a source too many, such as the section of another card. If some of them
+    have every number of the point, only those are kept."""
+    # The GST rate is left out, because the sources write it as "18% GST" or only "GST".
+    wanted = numbers(re.sub(r"18% GST", "GST", point["text"])) - known
+    exact = [n for n in point["sources"] if wanted <= numbers(full_text(hits[n - 1]))]
+    return exact or point["sources"]
+
+
+def full_text(hit: Hit) -> str:
+    return f"{hit.section} {hit.title} {hit.text}"
+
+
+def find_problems(draft: dict, hits: list[Hit], known: set[str]) -> str:
     """Check the draft without an LLM: every point needs a real source, and every number in the
-    point must be written in one of the sources it names or in the customer's own question."""
+    point must be in one of the sources it names, or already known from the question."""
     if draft["status"] == "not_found" or not any(point["sources"] for point in draft["points"]):
         return ""
     problems = []
@@ -155,8 +210,8 @@ def find_problems(draft: dict, hits: list[Hit], asked: set[str]) -> str:
         if not named or len(named) != len(point["sources"]):
             problems.append(f'- "{point["text"]}" does not name a source from the list.')
             continue
-        text = " ".join(f"{hits[n - 1].section} {hits[n - 1].title} {hits[n - 1].text}" for n in named)
-        unknown = numbers(point["text"]) - numbers(text) - asked
+        text = " ".join(full_text(hits[n - 1]) for n in named)
+        unknown = numbers(point["text"]) - numbers(text) - known
         if unknown:
             listed = ", ".join(sorted(unknown))
             problems.append(f'- "{point["text"]}" has numbers that its sources do not have: {listed}.')

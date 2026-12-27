@@ -9,7 +9,7 @@ import httpx
 from app import config
 
 log = logging.getLogger("finbase")
-client = httpx.Client(timeout=httpx.Timeout(20, connect=5))
+client = httpx.Client(timeout=httpx.Timeout(12, connect=5))  # then the next provider is tried
 
 
 class LLMUnavailable(Exception):
@@ -36,19 +36,19 @@ class LLMReply:
 # Both services accept the same OpenAI-style request. The task is to copy facts out of a few
 # sections, not to solve a problem, so both models run with as little "thinking" as they allow.
 PROVIDERS = {
-    "groq": Provider(
-        name="groq",
-        url="https://api.groq.com/openai/v1/chat/completions",
-        key=config.GROQ_API_KEY,
-        model=config.GROQ_MODEL,
-        options={"reasoning_effort": "low", "include_reasoning": False},
-    ),
     "gemini": Provider(
         name="gemini",
         url="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
         key=config.GEMINI_API_KEY,
         model=config.GEMINI_MODEL,
         options={"reasoning_effort": "minimal"},
+    ),
+    "groq": Provider(
+        name="groq",
+        url="https://api.groq.com/openai/v1/chat/completions",
+        key=config.GROQ_API_KEY,
+        model=config.GROQ_MODEL,
+        options={"reasoning_effort": "low", "include_reasoning": False},
     ),
 }
 

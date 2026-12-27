@@ -1,4 +1,4 @@
-import type { Answer, Turn } from "./api";
+import type { Answer, Point, Turn } from "./api";
 
 type Props = {
   turn: Turn;
@@ -36,27 +36,17 @@ function AnswerBody({ question, answer, openSource, onOpenSource }: BodyProps) {
       {answer.message && <p>{answer.message}</p>}
 
       {answer.points.map((point) => (
-        <p key={point.text}>
-          {point.text}{" "}
-          <span className="refs">
-            {point.sources.map((number) => (
-              <button
-                key={number}
-                type="button"
-                aria-pressed={openSource === number}
-                aria-label={`Show source ${number}`}
-                onClick={() => onOpenSource(number)}
-              >
-                {number}
-              </button>
-            ))}
-          </span>
-        </p>
+        <PointLine key={point.text} point={point} openSource={openSource} onOpenSource={onOpenSource} />
+      ))}
+
+      {answer.conflicts.length > 0 && <p className="stamp amber">The documents do not agree</p>}
+      {answer.conflicts.map((conflict) => (
+        <PointLine key={conflict.text} point={conflict} openSource={openSource} onOpenSource={onOpenSource} />
       ))}
 
       {answer.sources.length > 0 && (
         <div className="sources">
-          <h3>{answer.points.length ? "Sources" : "Closest sections"}</h3>
+          <h3>{answer.points.length + answer.conflicts.length ? "Sources" : "Closest sections"}</h3>
           <ol>
             {answer.sources.map((source) => (
               <li key={source.number}>
@@ -78,8 +68,30 @@ function AnswerBody({ question, answer, openSource, onOpenSource }: BodyProps) {
   );
 }
 
+type PointProps = { point: Point } & Pick<Props, "openSource" | "onOpenSource">;
+
+function PointLine({ point, openSource, onOpenSource }: PointProps) {
+  return (
+    <p>
+      {point.text}{" "}
+      <span className="refs">
+        {point.sources.map((number) => (
+          <button
+            key={number}
+            type="button"
+            aria-pressed={openSource === number}
+            aria-label={`Show source ${number}`}
+            onClick={() => onOpenSource(number)}
+          >
+            {number}
+          </button>
+        ))}
+      </span>
+    </p>
+  );
+}
+
 function labelFor(answer: Answer) {
-  if (answer.differs) return { text: "The documents do not agree", tone: "amber" };
   switch (answer.status) {
     case "not_offered":
       return { text: "Not offered by FinBase", tone: "red" };

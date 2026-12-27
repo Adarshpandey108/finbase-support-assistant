@@ -49,6 +49,92 @@
    "effective": "October 1, 2026"
   }
  ],
+ "conflicts": [
+  {
+   "document": "Personal Loans",
+   "chunks": [
+    "loans-4.2",
+    "loans-21"
+   ],
+   "about": "the stamp duty, e-sign or mandate registration charge of a loan",
+   "words": "stamp duty|mandate registration",
+   "note": "Section 4.2 gives ₹150 to ₹400 for stamp duty and e-mandate registration. Section 21 gives ₹150 to ₹350."
+  },
+  {
+   "document": "Personal Loans",
+   "chunks": [
+    "loans-3",
+    "loans-faq-9"
+   ],
+   "about": "the list of all loan tenures, or a tenure of 18 months",
+   "words": "12, 24, 36, 48,? and 60",
+   "note": "Section 3 offers an 18-month tenure for loans of ₹50,000 to ₹1,50,000. FAQ Q009 leaves it out."
+  },
+  {
+   "document": "Payments & UPI",
+   "chunks": [
+    "payments-2",
+    "payments-21"
+   ],
+   "about": "the refund time of a failed card machine (POS), IMPS or auto-debit payment",
+   "words": "card machine|T\\+3",
+   "note": "Section 2 promises every refund within T+2 business days. Section 21 allows T+3 for card machine (POS) payments and gives T+1 for IMPS and auto-debit errors."
+  },
+  {
+   "document": "Payments & UPI",
+   "chunks": [
+    "payments-2",
+    "payments-21",
+    "payments-faq-2"
+   ],
+   "about": "the compensation of ₹100 a day for a late refund, except for a UPI transfer between two people",
+   "words": "compensat",
+   "note": "Section 2 pays ₹100 a day once any refund takes longer than T+2 business days (T is the day of the payment). Section 21 pays it only beyond T+5 for online merchant, ATM and card machine (POS) failures, and beyond T+1 for IMPS."
+  },
+  {
+   "document": "Credit Cards",
+   "chunks": [
+    "cards-1.1",
+    "cards-1.2",
+    "cards-1.3",
+    "cards-21",
+    "cards-faq-1",
+    "cards-faq-6"
+   ],
+   "about": "the foreign currency markup of a credit card",
+   "words": "markup",
+   "note": "The foreign currency markup is 3.50% on Neo, 1.50% on Luxe and 1.00% on Metal. Section 21 says GST is added to it. Section 1 and the FAQs do not mention GST."
+  },
+  {
+   "document": "Credit Cards",
+   "chunks": [
+    "cards-1.2",
+    "cards-faq-2"
+   ],
+   "about": "getting the annual fee of the Luxe card waived, not the fee itself",
+   "words": "1,20,000",
+   "note": "The annual fee of the Luxe card is waived if the card spending of the last year is more than ₹1,20,000. Section 1.2 counts the preceding membership year. FAQ Q002 counts the previous calendar year."
+  },
+  {
+   "document": "Credit Cards and KYC & Security",
+   "chunks": [
+    "cards-4",
+    "kyc-7",
+    "kyc-faq-10"
+   ],
+   "about": "contactless (tap) card payments and their PIN",
+   "words": "contactless",
+   "note": "The Credit Cards policy allows contactless payments up to ₹5,000 without a PIN (Section 4). The KYC & Security policy makes two-factor authentication mandatory for card payments above ₹2,000 (Section 7 and FAQ Q010)."
+  },
+  {
+   "document": "Fixed Deposits & Wealth",
+   "chunks": [
+    "deposits-1"
+   ],
+   "about": "the rate for a deposit of exactly 3 years",
+   "note": "Exactly 3 years is in two rows of the rate table: 2 years to 3 years (7.25%, or 7.75% for senior citizens) and 3 years to 5 years (7.00%, or 7.50%)."
+  }
+ ],
  "chunks": [
   {
    "id": "deposits-about",

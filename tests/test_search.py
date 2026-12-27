@@ -1,7 +1,14 @@
 import pytest
 
-from evaluation.run import load_questions
+from evaluation.run import has_all, load_questions
 from evaluation.search import KEEP, measure
+
+
+def test_the_expected_facts_of_all_questions_are_in_the_pdfs(search):
+    places = [{**chunk, **copy} for chunk in search.chunks for copy in [{}, *chunk.get("copies", [])]]
+    for question in load_questions():
+        for fact in question.get("evidence", []):
+            assert any(has_all(place["text"], fact) for place in places), (question["id"], fact)
 
 
 def test_finds_the_facts_for_the_tuning_questions(search):

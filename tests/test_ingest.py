@@ -1,9 +1,10 @@
+import json
 import re
 
 import pymupdf
 import pytest
 
-from app.config import PDF_FOLDER
+from app.config import KNOWN_ISSUES, PDF_FOLDER
 from app.text import numbers
 from ingest.chunk import DOCUMENTS, Chunk, _merge_copies, table_lines
 from ingest.read_pdf import _clean
@@ -57,6 +58,13 @@ def test_faqs_point_to_the_section_that_has_their_numbers(chunks):
         texts = [c.text for c in chunks.values() if c.doc == chunk.doc and section.fullmatch(c.section)]
         missing = numbers(chunk.text) - numbers(" ".join(texts)) - {cited[1]} - only_in_faq
         assert not missing, f"{chunk.id} cites Section {cited[1]}, which does not have {missing}"
+
+
+def test_known_contradictions_still_fit_the_text(chunks):
+    for issue in json.loads(KNOWN_ISSUES.read_text())["contradictions"]:
+        text = " ".join(f"{chunks[name].section} {chunks[name].text}" for name in issue["chunks"])
+        named = numbers(" ".join(re.findall(r"(?:Section|FAQ) \S+", issue["note"])))
+        assert numbers(issue["note"]) - named <= numbers(text), issue["note"]
 
 
 def test_copies_are_merged_only_when_all_amounts_are_equal():

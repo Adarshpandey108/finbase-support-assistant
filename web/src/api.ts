@@ -12,11 +12,13 @@ export type Source = {
   score: number;
 };
 
+export type Point = { text: string; sources: number[] };
+
 export type Answer = {
   status: Status;
   message: string;
-  points: { text: string; sources: number[] }[];
-  differs: boolean;
+  points: Point[];
+  conflicts: Point[];
   sources: Source[];
   searched_for: string;
   model: string;
@@ -29,11 +31,11 @@ export type Turn = { id: number; question: string; answer?: Answer; error?: stri
 
 export async function askQuestion(question: string, earlier: Turn[]): Promise<Answer> {
   const history = earlier
-    .filter((turn) => turn.answer?.points.length)
+    .filter((turn) => turn.answer?.sources.length)
     .slice(-3)
     .map((turn) => ({
       question: turn.question,
-      answer: turn.answer!.points.map((point) => point.text).join(" "),
+      answer: [...turn.answer!.points, ...turn.answer!.conflicts].map((point) => point.text).join(" "),
     }));
 
   let response: Response;

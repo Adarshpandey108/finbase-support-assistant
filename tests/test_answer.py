@@ -1,10 +1,12 @@
 from app.llm import LLMUnavailable
 
 LOAN = "What is the charge to close my personal loan after 26 months?"
+STAMP_DUTY = "What is the stamp duty charge on a personal loan?"
 
 
-def draft(text, sources=(1,), status="answered"):
-    return {"status": status, "points": [{"text": text, "sources": list(sources)}], "differs": False}
+def draft(text, sources=(1,), status="answered", disagreements=()):
+    points = [{"text": text, "sources": list(sources)}] if text else []
+    return {"status": status, "disagreements": list(disagreements), "points": points}
 
 
 def test_answer_gets_its_sources_from_the_index(assistant, fake_llm):
@@ -35,12 +37,50 @@ def test_a_source_number_that_does_not_exist_is_refused(assistant, fake_llm):
     assert assistant.reply(LOAN).status == "unconfirmed"
 
 
+def test_a_source_without_the_number_is_dropped(assistant, fake_llm):
+    question = "What is the annual fee of the Luxe card?"
+    sections = [hit.section for hit in assistant.search.find(question)]
+    luxe, metal = sections.index("Section 1.2") + 1, sections.index("Section 1.3") + 1
+    fake_llm(draft("The annual fee is Rs. 999 + 18% GST.", sources=[luxe, metal]))
+    assert [source["section"] for source in assistant.reply(question).sources] == ["Section 1.2"]
+
+
 def test_not_offered_needs_a_source_that_says_so(assistant, fake_llm):
     fake_llm(draft("FinBase does not offer home loans.", status="not_offered"))
     assert assistant.reply("What is the interest rate on a FinBase home loan?").status == "not_found"
 
     fake_llm(draft("No, FinBase does not offer Bitcoin.", status="not_offered"))
     assert assistant.reply("Can I buy Bitcoin on FinBase?").status == "not_offered"
+
+
+def test_both_versions_are_shown_when_the_documents_disagree(assistant, fake_llm):
+    asked = fake_llm(draft("", disagreements=[1]))
+    reply = assistant.reply(STAMP_DUTY)
+    assert "1. Only about the stamp duty" in asked[0]
+    assert reply.status == "answered"
+    assert "₹150 to ₹400" in reply.conflicts[0]["text"] and "₹150 to ₹350" in reply.conflicts[0]["text"]
+    assert {source["section"] for source in reply.sources} == {"Section 4.2", "Section 21"}
+
+
+def test_the_llm_cannot_quietly_give_only_one_version(assistant, fake_llm):
+    fake_llm(draft("Stamp duty is Rs. 150 to Rs. 400.", sources=[1]))
+    reply = assistant.reply(STAMP_DUTY)
+    assert len(reply.points) == 1
+    assert "₹150 to ₹350" in reply.conflicts[0]["text"]
+
+
+def test_a_point_without_a_source_is_not_shown_next_to_a_disagreement(assistant, fake_llm):
+    fake_llm(draft("The charge is waived for you.", sources=[], disagreements=[1]))
+    reply = assistant.reply(STAMP_DUTY)
+    assert reply.points == []
+    assert len(reply.conflicts) == 1
+
+
+def test_greetings_do_not_use_the_llm(assistant, fake_llm):
+    asked = fake_llm()
+    assert assistant.reply("Hi!").message.startswith("Hello")
+    assert assistant.reply("ok, thank you").message.startswith("You are welcome")
+    assert asked == []
 
 
 def test_unrelated_question_does_not_use_the_llm(assistant, fake_llm):

@@ -7,7 +7,7 @@ type Props = { source: Source; answer: Answer; document?: PolicyDocument; onClos
 
 /** One section of a policy, with the numbers that the answer took from it highlighted. */
 export function SourcePage({ source, answer, document, onClose }: Props) {
-  const quoted = answer.points
+  const quoted = [...answer.points, ...answer.conflicts]
     .filter((point) => point.sources.includes(source.number))
     .flatMap((point) => point.text.match(NUMBER) ?? []);
   const used = new Set(quoted.map(plain));
