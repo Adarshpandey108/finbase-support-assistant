@@ -33,9 +33,9 @@ export async function askQuestion(question: string, earlier: Turn[]): Promise<An
   const history = earlier
     .filter((turn) => turn.answer?.sources.length)
     .slice(-3)
-    .map((turn) => ({
-      question: turn.question,
-      answer: [...turn.answer!.points, ...turn.answer!.conflicts].map((point) => point.text).join(" "),
+    .map(({ question, answer }) => ({
+      question,
+      answer: [...answer!.points, ...answer!.conflicts].map((point) => point.text).join(" ") || answer!.message,
     }));
 
   let response: Response;

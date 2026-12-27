@@ -124,6 +124,12 @@ def test_follow_up_is_searched_as_a_full_question(assistant, fake_llm):
     assert reply.sources[0]["document"] == "Personal Loans"
 
 
+def test_an_earlier_question_without_an_answer_is_marked(assistant, fake_llm):
+    asked = fake_llm({"question": STAMP_DUTY}, draft("", disagreements=[1]))
+    assistant.reply(STAMP_DUTY, [{"question": LOAN, "answer": ""}])
+    assert "Assistant: (no answer)" in asked[0]
+
+
 def test_the_llm_is_told_when_the_customer_does_not_write_in_english(assistant, fake_llm):
     asked = fake_llm({"question": LOAN}, draft("Charge 1.5% hai."), draft("The charge is 1.5%."))
     history = [{"question": "Can I close my personal loan early?", "answer": "Yes, after 6 months."}]

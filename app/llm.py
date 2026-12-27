@@ -9,8 +9,7 @@ import httpx
 from app import config
 
 log = logging.getLogger("finbase")
-# In the tests every reply came in less than 6 seconds or not at all, so after 8 seconds the next model is tried.
-client = httpx.Client(timeout=httpx.Timeout(8, connect=5))
+client = httpx.Client()
 
 
 class LLMUnavailable(Exception):
@@ -24,6 +23,7 @@ class Provider:
     key: str
     model: str
     options: dict = field(default_factory=dict)
+    seconds: float = 6  # without a reply after this time, the next model is tried
 
 
 @dataclass
@@ -41,17 +41,18 @@ GEMINI = {
     "key": config.GEMINI_API_KEY,
     "options": {"reasoning_effort": "minimal"},
 }
+GROQ = {
+    "url": "https://api.groq.com/openai/v1/chat/completions",
+    "key": config.GROQ_API_KEY,
+    "options": {"reasoning_effort": "low", "include_reasoning": False},
+}
+# Each model has a free daily limit of its own. The older Gemini model usually answers within two
+# seconds, but about one call in ten hangs, so it gets less time than the others.
 PROVIDERS = {
-    "gemini": Provider(name="gemini", model=config.GEMINI_MODEL, **GEMINI),
-    # The older model has a free daily limit of its own.
-    "gemini-backup": Provider(name="gemini-backup", model=config.GEMINI_BACKUP_MODEL, **GEMINI),
-    "groq": Provider(
-        name="groq",
-        url="https://api.groq.com/openai/v1/chat/completions",
-        key=config.GROQ_API_KEY,
-        model=config.GROQ_MODEL,
-        options={"reasoning_effort": "low", "include_reasoning": False},
-    ),
+    "gemini": Provider("gemini", model=config.GEMINI_MODEL, **GEMINI),
+    "gemini-backup": Provider("gemini-backup", model=config.GEMINI_BACKUP_MODEL, seconds=4, **GEMINI),
+    "groq": Provider("groq", model=config.GROQ_MODEL, **GROQ),
+    "groq-backup": Provider("groq-backup", model=config.GROQ_BACKUP_MODEL, **GROQ),
 }
 
 
@@ -94,6 +95,7 @@ def _call(provider: Provider, system: str, user: str, schema: dict) -> LLMReply:
             },
             **provider.options,
         },
+        timeout=provider.seconds,
     )
     response.raise_for_status()
     body = response.json()

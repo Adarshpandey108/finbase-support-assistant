@@ -6,6 +6,7 @@ import pytest
 from app import llm
 from app.answer import ORDER
 
+HANGS = 0
 
 @pytest.fixture
 def providers(monkeypatch):
@@ -17,6 +18,8 @@ def providers(monkeypatch):
             model = json.loads(request.content)["model"]
             name = next(name for name in ORDER if llm.PROVIDERS[name].model == model)
             called.append(name)
+            if failing.get(name) == HANGS:
+                raise httpx.ReadTimeout("no reply", request=request)
             if name in failing:
                 return httpx.Response(failing[name], json={"error": {"message": "daily limit\nis used up"}})
             message = {"content": json.dumps({"from": name})}
@@ -40,11 +43,12 @@ def test_no_backup_is_called_when_the_main_model_answers(providers):
     assert called == ["gemini"]
 
 
-@pytest.mark.parametrize("status", [429, 500, 503])
-def test_the_next_model_answers_when_one_fails(providers, status):
-    called = providers({"gemini": status, "gemini-backup": status})
-    assert ask() == "groq"
-    assert called == ORDER
+@pytest.mark.parametrize("problem", [429, 503, HANGS])
+@pytest.mark.parametrize("failing", [1, 2, 3])
+def test_the_next_model_answers_when_others_fail(providers, failing, problem):
+    called = providers({name: problem for name in ORDER[:failing]})
+    assert ask() == ORDER[failing]
+    assert called == ORDER[: failing + 1]
 
 
 def test_a_provider_without_a_key_is_skipped(providers, monkeypatch):

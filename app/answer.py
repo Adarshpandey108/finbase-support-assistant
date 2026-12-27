@@ -8,7 +8,7 @@ from app import llm, prompts
 from app.search import Hit, Search, keywords
 from app.text import hindi_or_hinglish, numbers
 
-ORDER = ["gemini", "gemini-backup", "groq"]  # the next one is used when the one before it fails
+ORDER = ["gemini", "gemini-backup", "groq", "groq-backup"]  # the next one is used when the one before it fails
 UNRELATED = 0.2  # below this nothing in the PDFs is even close, so the LLM is not asked
 WEAK_MATCH = 0.45  # below this the question is rewritten in plain English and searched again
 
@@ -80,7 +80,8 @@ class Assistant:
         return self.search.find(reply.searched_for)
 
     def _rewrite(self, question: str, history: list[dict], reply: Reply) -> str:
-        turns = [f"Customer: {turn['question']}\nAssistant: {turn['answer']}" for turn in history]
+        # An empty answer would look like an open question, and the LLM would rewrite that one.
+        turns = [f"Customer: {turn['question']}\nAssistant: {turn['answer'] or '(no answer)'}" for turn in history]
         message = "\n".join([*turns, f"Customer: {question}"])
         return self._ask(prompts.REWRITE, message, prompts.REWRITE_SCHEMA, reply)["question"]
 
