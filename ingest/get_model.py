@@ -1,10 +1,13 @@
-"""Download the embedding model (91 MB). It is too big to keep in the repository."""
+"""Download the embedding model (91 MB). It is too big to keep in the repository.
+
+Uses only the standard library, because the hosting service runs it during the build.
+"""
 
 import hashlib
+from pathlib import Path
+from urllib.request import urlopen
 
-import httpx
-
-from app.config import MODEL_FOLDER
+FOLDER = Path(__file__).resolve().parent.parent / "models" / "all-MiniLM-L6-v2"
 
 # Pinned to one version, so the vectors in data/index always match the model.
 SOURCE = (
@@ -18,18 +21,18 @@ SHA256 = {
 
 
 def main() -> None:
-    MODEL_FOLDER.mkdir(parents=True, exist_ok=True)
+    FOLDER.mkdir(parents=True, exist_ok=True)
     for name, expected in SHA256.items():
-        path = MODEL_FOLDER / name
+        path = FOLDER / name
         if path.exists() and _sha256(path.read_bytes()) == expected:
             print(f"{name} is already here")
             continue
         print(f"Downloading {name}")
-        response = httpx.get(f"{SOURCE}/{name}", follow_redirects=True, timeout=120)
-        response.raise_for_status()
-        if _sha256(response.content) != expected:
+        with urlopen(f"{SOURCE}/{name}", timeout=120) as response:
+            data = response.read()
+        if _sha256(data) != expected:
             raise SystemExit(f"{name} is damaged or has changed, not saving it")
-        path.write_bytes(response.content)
+        path.write_bytes(data)
 
 
 def _sha256(data: bytes) -> str:
