@@ -168,7 +168,7 @@ Cutting the plain text in other ways does not help much. All of them stay far be
 - *Fully supported* is decided by a second LLM (Qwen 3.8 on Groq), which reads each point next to its cited text. It writes none of the answers, so no model grades its own work. To test the judge itself, it also got eight false answers. Their numbers are all in the cited section or in the question, so the app's own number check would let them pass. The judge caught all eight.
 - The last checks only count questions that got an answer. All 12 mistakes of the plain setup were "not in the documents". In 11 of them, its search had not found all of the needed text.
 
-The mistakes, and what this test cannot show. Everything that was fixed after the run is named here, and the scores above were left as they were.
+The mistakes, and what this test cannot show. Everything that was fixed after the run is named here, and the scores above were left as they were. The fixes to the chat were checked with the backup models only, because the free daily limit of the main model was used up by then.
 
 - **The one wrong answer** was to "What does clause PL-REG-042 say?" The search found the right FAQ, but the text for the LLM did not show the clause number. So the LLM said that the clause is not in the documents. This is fixed now and has a test.
 - **Two problems showed up only on the live site.** A Hinglish question in the middle of an English chat got an English answer. And after a question that got no reply because the models were busy, the next question got the answer to the old one. Both are fixed and have tests.
