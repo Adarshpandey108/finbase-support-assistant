@@ -18,6 +18,7 @@ const items = results.questions as Item[];
 const keptAside = items.filter((item) => item.set === "final").length;
 const plain = results.systems.plain.final;
 const app = results.systems.gemini.final;
+const backup = results.systems["gemini-backup"].final;
 
 const MEASURES: [string, Share, Share][] = [
   ["Correct answers", plain.correct, app.correct],
@@ -81,6 +82,11 @@ export default function Tested() {
           </tr>
         </tbody>
       </table>
+
+      <p>
+        If the main model is busy or out of free quota, a backup model writes the answers. It was tested later with the
+        same questions and got {share(backup.correct)} right.
+      </p>
 
       <h2>Search</h2>
       <p>

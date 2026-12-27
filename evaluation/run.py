@@ -1,8 +1,9 @@
 """Ask every test question and score the answers.
 
-python -m evaluation.run gemini    the app with Gemini writing the answers
-python -m evaluation.run groq      the app with gpt-oss-120b on Groq writing the answers
-python -m evaluation.run plain     the simple starting setup, with Gemini
+python -m evaluation.run gemini           the app with its main model
+python -m evaluation.run gemini-backup    the app with the first backup model
+python -m evaluation.run groq             the app with the second backup model
+python -m evaluation.run plain            the simple starting setup, with the main model
 Add "tune", "final" or question ids to ask only some of the questions.
 """
 

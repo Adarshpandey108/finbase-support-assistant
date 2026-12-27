@@ -10,10 +10,15 @@ import statistics
 from evaluation.judge import source_texts
 from evaluation.run import FOLDER, evidence_found, is_correct, load_questions, right_language
 
-SYSTEMS = {"plain": "Plain setup", "gemini": "This app", "groq": "This app with the backup model"}
+SYSTEMS = {
+    "plain": "Plain setup",
+    "gemini": "This app",
+    "gemini-backup": "With the first backup model",
+    "groq": "With the second backup model",
+}
 
-# US dollars for one million tokens: Gemini 3.5 Flash-Lite, https://ai.google.dev/gemini-api/docs/pricing
-PRICE_IN, PRICE_OUT = 0.30, 2.50
+# US dollars for one million tokens, https://ai.google.dev/gemini-api/docs/pricing
+PRICED_MODEL, PRICE_IN, PRICE_OUT = "gemini-3.5-flash-lite", 0.30, 2.50
 
 LABELS = {
     "correct": "Correct answers",
@@ -39,7 +44,7 @@ def share(values) -> dict:
 
 def summarise(rows: list[dict]) -> dict:
     seconds = sorted(r["seconds"] for r in rows)
-    known_price = all(r["model"].startswith("gemini") for r in rows)
+    known_price = all(r["model"] == PRICED_MODEL for r in rows)
     tokens_in, tokens_out = (statistics.mean(r[name] for r in rows) for name in ("tokens_in", "tokens_out"))
     return {
         "correct": share(r["correct"] for r in rows),

@@ -114,8 +114,47 @@
     "dollars_per_1000": 0.75
    }
   },
+  "gemini-backup": {
+   "name": "With the first backup model",
+   "final": {
+    "correct": {
+     "yes": 35,
+     "of": 36
+    },
+    "answered": {
+     "yes": 31,
+     "of": 31
+    },
+    "refused": {
+     "yes": 4,
+     "of": 5
+    },
+    "right_section": {
+     "yes": 30,
+     "of": 31
+    },
+    "numbers_in_source": {
+     "yes": 32,
+     "of": 32
+    },
+    "supported": {
+     "yes": 0,
+     "of": 0
+    },
+    "right_language": {
+     "yes": 32,
+     "of": 32
+    },
+    "median_seconds": 1.3,
+    "slowest_5_percent": 2.4,
+    "llm_calls": 1.31,
+    "tokens_in": 1686,
+    "tokens_out": 123,
+    "dollars_per_1000": null
+   }
+  },
   "groq": {
-   "name": "This app with the backup model",
+   "name": "With the second backup model",
    "final": {
     "correct": {
      "yes": 8,
