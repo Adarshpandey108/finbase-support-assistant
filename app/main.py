@@ -24,6 +24,7 @@ log = logging.getLogger("finbase")
 
 app = FastAPI(
     title="FinBase support assistant",
+    version="1.0",
     description="Answers customer questions from FinBase's six policy documents, with sources.",
 )
 assistant = Assistant(Search(INDEX_FOLDER, MODEL_FOLDER))

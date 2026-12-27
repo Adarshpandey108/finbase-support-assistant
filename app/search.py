@@ -95,12 +95,15 @@ class Search:
 
     def _hit(self, number: int, score: float, place: dict | None) -> Hit:
         chunk = self.chunks[number]
+        title = chunk["title"]
+        if place and "clause" in place:  # found by its code, so the LLM has to see the code too
+            title += f" (Clause {place['clause']})"
         place = {**chunk, **(place or {})}
         return Hit(
             id=chunk["id"],
             doc=chunk["doc"],
             section=place["section"],
-            title=chunk["title"],
+            title=title,
             page=place["page"],
             text=place["text"],
             note=chunk.get("note", ""),

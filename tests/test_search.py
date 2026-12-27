@@ -1,7 +1,7 @@
 import pytest
 
 from evaluation.run import has_all, load_questions
-from evaluation.search import KEEP, measure
+from evaluation.search import measure
 
 
 def test_the_expected_facts_of_all_questions_are_in_the_pdfs(search):
@@ -13,7 +13,7 @@ def test_the_expected_facts_of_all_questions_are_in_the_pdfs(search):
 
 def test_finds_the_facts_for_the_tuning_questions(search):
     questions = [q for q in load_questions("tune") if q.get("evidence")]
-    result = measure(lambda q: [f"{hit.title}\n{hit.text}" for hit in search.find(q, KEEP)], questions)
+    result = measure(lambda q: [f"{hit.title}\n{hit.text}" for hit in search.find(q)], questions)
     assert result["found"] >= 0.95, f"missed: {result['missed']}"
 
 
@@ -28,6 +28,11 @@ def test_a_code_leads_to_the_copy_that_has_it(search, question, section, page, t
     first = search.find(question)[0]
     assert (first.section, first.page) == (section, page)
     assert text in first.text
+
+
+def test_the_llm_sees_the_clause_that_was_asked_for(search):
+    assert search.find("What does clause PL-REG-042 say?")[0].title.endswith("(Clause PL-REG-042)")
+    assert "Clause" not in search.find("What is the foreclosure charge after 26 months?")[0].title
 
 
 def test_scores_alone_cannot_tell_if_a_question_has_an_answer(search):
