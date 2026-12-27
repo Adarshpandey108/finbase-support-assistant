@@ -135,7 +135,7 @@ There are 82 questions in [questions.json](evaluation/questions.json). Each one 
 | Live search, then a re-ranker | 95% | 0.78 | 0.35 | 0.34 | 97% |
 | Rows and bullets with bge-small-en-v1.5 | 89% | 0.80 | 0.34 | 0.34 | 86% |
 
-Precision alone would point the wrong way. The plain setup has the highest one, but 60% of its right results are copies of another result, because the PDFs repeat each FAQ ten times. Most questions have only one or two sections with the answer, so with five results no search can get more than 0.40 here.
+Precision alone would point the wrong way. The plain setup has the highest one, but 60% of its right results are copies of another result, because the PDFs repeat each FAQ ten times. Most questions have only one or two sections with the answer. So once the copies are gone, even a perfect search gets only 0.40 with five results.
 
 Cutting the plain text in other ways does not help much. All of them stay far below the 85% of cutting by section:
 
