@@ -56,15 +56,26 @@ EXCLUSIONS = "Which services does FinBase not offer?"
         ("No, FinBase does not offer Bitcoin wallets.", "not_offered"),
         ("No, you cannot join a chit fund through FinBase.", "not_offered"),
         ("No, FinBase does not offer loans against agricultural land.", "not_offered"),
+        ("No, FinBase does not offer crypto trading.", "not_offered"),
         ("FinBase does not offer car insurance.", "not_found"),
         ("No, FinBase does not provide home loans.", "not_found"),
         ("FinBase does not offer loans against gold jewellery.", "not_found"),
+        ("FinBase does not offer Public Provident Fund (PPF) accounts.", "not_found"),
+        ("No, FinBase does not offer the Sukanya Samriddhi scheme.", "not_found"),
+        ("No, FinBase does not offer digital wallets.", "not_found"),
     ],
 )
 def test_not_offered_needs_a_source_that_says_so_about_the_same_product(assistant, fake_llm, text, status):
     source = [hit.section for hit in assistant.search.find(EXCLUSIONS)].index("Section 22") + 1
     fake_llm(draft(text, sources=[source], status="not_offered"))
     assert assistant.reply(EXCLUSIONS).status == status
+
+
+def test_not_offered_also_works_in_hindi(assistant, fake_llm):
+    in_english = "Can I buy Bitcoin on FinBase?"
+    source = [hit.section for hit in assistant.search.find(in_english)].index("Section 22") + 1
+    fake_llm({"question": in_english}, draft("नहीं, फिनबेस पर बिटकॉइन नहीं मिलता।", [source], "not_offered"))
+    assert assistant.reply("क्या मैं फिनबेस पर बिटकॉइन खरीद सकता हूँ?").status == "not_offered"
 
 
 def test_an_unsupported_refusal_is_also_found_in_a_normal_answer(assistant, fake_llm):

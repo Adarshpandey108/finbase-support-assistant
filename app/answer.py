@@ -13,7 +13,15 @@ UNRELATED = 0.2  # below this nothing in the PDFs is even close, so the LLM is n
 WEAK_MATCH = 0.45  # below this the question is rewritten in plain English and searched again
 
 REFUSAL = re.compile(r"does not (?:offer|provide)|prohibited", re.IGNORECASE)
-GENERAL_WORDS = set("no you we your finbase offer provide service product loan account card against explicitly".split())
+# The PDFs refuse chit funds, farm loans, crypto and trading tips. These words are in those lines too, but
+# sharing only "fund" or "property" with them does not show that FinBase refuses a PPF or a home loan.
+GENERAL_WORDS = set(
+    keywords(
+        "no you we your finbase offer provide service product loan account card against explicitly under section "
+        "22 customer support unsupported unavailable daily digital virtual asset exchange wallet facilities fund "
+        "scheme property mortgage stock market trading option call advice"
+    )
+)
 
 GREETING = re.compile(r"(hi+|hello|hey|namaste|good (morning|afternoon|evening))( there)?[\s!.,]*", re.IGNORECASE)
 ABOUT = re.compile(r"((who|what) are you|what can (you do|i ask)|(how can you )?help( me)?)[\s!.,?]*", re.IGNORECASE)
@@ -107,7 +115,7 @@ class Assistant:
         if problems:
             reply.status, reply.message = "unconfirmed", UNCONFIRMED
             reply.sources = self._sources(hits[:3])
-        elif has_no_answer(draft, hits, chosen):
+        elif has_no_answer(draft, hits, chosen, reply.searched_for):
             reply.status, reply.message = "not_found", NOT_FOUND
             reply.sources = self._sources(hits[:3])
         else:
@@ -182,23 +190,32 @@ def is_about(answer: str, conflict: dict) -> bool:
     return "words" in conflict and re.search(conflict["words"], answer, re.IGNORECASE) is not None
 
 
-def has_no_answer(draft: dict, hits: list[Hit], conflicts: list[dict]) -> bool:
+def has_no_answer(draft: dict, hits: list[Hit], conflicts: list[dict], question: str) -> bool:
     named = {number for point in draft["points"] for number in point["sources"]}
     if draft["status"] == "not_found" or not (named or conflicts):
         return True
-    return not refusal_is_supported(draft, [hits[number - 1] for number in named])
+    return not refusal_is_supported(draft, [hits[number - 1] for number in named], question)
 
 
-def refusal_is_supported(draft: dict, sources: list[Hit]) -> bool:
+def refusal_is_supported(draft: dict, sources: list[Hit], question: str) -> bool:
     """"FinBase does not offer this" is a strong claim, so a source has to say it about the same
     product. The two must share a word that is not a general one, such as "loan"."""
     said = " ".join(point["text"] for point in draft["points"])
     lines = [line for hit in sources for line in hit.text.split("\n")]
     if draft["status"] == "not_offered":
         lines = [line for line in lines if REFUSAL.search(line)]
+        said += f" {question}"  # in English, also when the answer is in Hindi
     elif not REFUSAL.search(said):
         return True
-    return bool(set(keywords(said)) & set(keywords(" ".join(lines))) - GENERAL_WORDS)
+    in_answer = set(keywords(said)) - GENERAL_WORDS
+    in_sources = set(keywords(" ".join(lines))) - GENERAL_WORDS
+    return any(same_word(one, other) for one in in_answer for other in in_sources)
+
+
+def same_word(one: str, other: str) -> bool:
+    """Also true for "crypto" and "cryptocurrency"."""
+    short, long = sorted((one, other), key=len)
+    return short == long or (len(short) > 3 and long.startswith(short))
 
 
 def rupee_sign(text: str) -> str:
