@@ -1,4 +1,7 @@
-"""Let another LLM check if the answers are supported: python -m evaluation.judge gemini
+"""Let another LLM check if the answers are supported by their sources.
+
+python -m evaluation.judge gemini     judges the saved answers of the app ("plain" for the plain setup)
+python -m evaluation.judge planted    judges eight false answers, to see if the judge can be trusted
 
 The judge is Qwen on Groq. It writes none of the answers, so no model grades its own work.
 Add "tune" or "final" to judge only one half of the questions. Finished rows are not judged again.
@@ -11,7 +14,7 @@ import time
 from app import llm
 from app.config import INDEX_FOLDER
 from evaluation.plain import PlainAssistant
-from evaluation.run import FOLDER, load_questions, source_name
+from evaluation.run import FOLDER, load_questions, repair, source_name
 
 MODEL = "qwen/qwen3.8-27b"
 
@@ -25,22 +28,33 @@ on, then decide if they support it.
 - A point is not supported if it has a different number, a wrong condition, or a fact that is in none of
   its source texts."""
 
-SCHEMA = {
-    "type": "object",
-    "properties": {
-        "points": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"source_words": {"type": "string"}, "supported": {"type": "boolean"}},
-                "required": ["source_words", "supported"],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["points"],
-    "additionalProperties": False,
-}
+# False answers. Every number in them is in the cited section or in the question,
+# so the number check of the app would let all of them pass.
+PLANTED = [
+    ("Personal Loans, Section 6.2", "Can I close my loan after 3 months?",
+     "Yes, you can close it after 3 months for a charge of 3% of the outstanding principal."),
+    ("Personal Loans, Section 6.2", "What is the charge if I close my loan after 26 months?",
+     "The foreclosure charge is 3% of the outstanding principal."),
+    ("Personal Loans, Section 6.3", "I closed my loan. When will my CIBIL report be updated?",
+     "The credit bureaus are updated within 3 business days."),
+    ("KYC & Security, Section 3", "Can I show a photocopy of my PAN card?",
+     "Yes, a photocopy of the PAN card is accepted for Video KYC."),
+    ("KYC & Security, Section 3", "Can I do Video KYC on a Sunday?",
+     "Yes, agents are available on Sundays from 9:00 AM to 8:00 PM IST."),
+    ("KYC & Security, Section 6", "How do I block all my cards?",
+     "Visit your nearest branch and ask the manager to block them."),
+    ("Fixed Deposits & Wealth, Section 1", "I am 65. What is the FD rate for 100 days?",
+     "The rate for you is 5.50% p.a."),
+    ("Fixed Deposits & Wealth, Section 3", "How much TDS is cut from FD interest above ₹40,000?",
+     "TDS is deducted at 20%."),
+]
+
+
+def reply_format(fields: dict) -> dict:
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
+VERDICT = reply_format({"source_words": {"type": "string"}, "supported": {"type": "boolean"}})
 
 
 def section_texts() -> dict[str, str]:
@@ -54,39 +68,57 @@ def section_texts() -> dict[str, str]:
     return texts
 
 
+def source_texts(system: str):
+    """Returns a function that gives the source texts of a saved answer."""
+    if system == "plain":
+        find = PlainAssistant([]).find
+        return lambda row: [repair(piece["text"]) for piece in find(row["question"])]
+    sections = section_texts()
+    return lambda row: [sections[name] for name in row["sources"]]
+
+
 def judge(question: dict, row: dict, texts: list[str]) -> list[bool]:
     parts = [f"Question: {question.get('standalone', question['question'])}"]
     for number, (point, cited) in enumerate(zip(row["answer"], row["cited"]), start=1):
         sources = "\n\n".join(texts[n - 1] for n in cited)
         parts.append(f"Point {number}: {point}\n\nSource texts of point {number}:\n{sources}")
+    # One field for each point, so the judge cannot skip a point or add one.
+    schema = reply_format({f"point_{number}": VERDICT for number in range(1, len(row["answer"]) + 1)})
     for wait in (0, 20, 40, 60, 60):  # the free plan allows only a few calls a minute
         time.sleep(wait)
         try:
-            points = llm.ask(PROMPT, "\n\n".join(parts), SCHEMA, ["judge"]).data["points"]
+            verdicts = llm.ask(PROMPT, "\n\n".join(parts), schema, ["judge"]).data
+            return [verdict["supported"] for verdict in verdicts.values()]
         except llm.LLMUnavailable:
             continue
-        if len(points) == len(row["answer"]):
-            return [point["supported"] for point in points]
     raise SystemExit("The judge does not reply. Try again later, finished rows are saved.")
+
+
+def judge_planted() -> None:
+    sections = section_texts()
+    caught = 0
+    for section, question, claim in PLANTED:
+        supported = judge({"question": question}, {"answer": [claim], "cited": [[1]]}, [sections[section]])[0]
+        caught += not supported
+        print(f"- {'missed' if supported else 'caught'}: {claim}")
+    print(f"The judge caught {caught} of {len(PLANTED)} false answers")
 
 
 def main() -> None:
     system, *parts = sys.argv[1:]
     groq = llm.PROVIDERS["groq"]
     llm.PROVIDERS["judge"] = llm.Provider("judge", groq.url, groq.key, MODEL, {"reasoning_effort": "none"})
+    if system == "planted":
+        return judge_planted()
+
     questions = {question["id"]: question for question in load_questions(*parts)}
-    if system == "plain":
-        find = PlainAssistant([]).find
-        source_texts = lambda row: [piece["text"] for piece in find(row["question"])]
-    else:
-        sections = section_texts()
-        source_texts = lambda row: [sections[name] for name in row["sources"]]
+    texts = source_texts(system)
 
     path = FOLDER / "results" / f"{system}.json"
     rows = json.loads(path.read_text())
     for row in rows:
         if row["id"] in questions and row["answer"] and "supported" not in row:
-            row["supported"] = judge(questions[row["id"]], row, source_texts(row))
+            row["supported"] = judge(questions[row["id"]], row, texts(row))
             path.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
             if not all(row["supported"]):
                 print(f"- {row['id']}: {row['supported']} | {' / '.join(row['answer'])}")

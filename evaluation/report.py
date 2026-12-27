@@ -1,13 +1,14 @@
 """Turn the saved results into tables: python -m evaluation.report
 
 Writes results/summary.json for the "How it was tested" page and prints the tables of the README.
-The answers are scored again from the saved text, so a fix in the scoring needs no new LLM calls.
+The saved answers are scored again, so a fix in the scoring needs no new LLM calls.
 """
 
 import json
 import statistics
 
-from evaluation.run import FOLDER, is_correct, load_questions, right_language
+from evaluation.judge import source_texts
+from evaluation.run import FOLDER, evidence_found, is_correct, load_questions, right_language
 
 SYSTEMS = {"plain": "Plain setup", "gemini": "This app", "groq": "This app with the backup model"}
 
@@ -64,10 +65,13 @@ def main() -> None:
         if not path.exists():
             continue
         rows = json.loads(path.read_text())
+        texts = source_texts(system)
         for row in rows:
             question = questions[row["id"]]
             row["correct"] = is_correct(question, row["status"], row["answer"], row["conflicts"])
             row["right_language"] = right_language(question, row["answer"])
+            if "right_section" in row:
+                row["right_section"] = all(evidence_found(question, texts(row)))
         path.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
         answers[system] = {row["id"]: row for row in rows}
         parts = {part: [row for row in rows if row["set"] == part] for part in ("tune", "final")}
@@ -99,12 +103,14 @@ def print_tables(systems: dict, search: list[dict]) -> None:
         print("|---|" + "---|" * len(shown))
         for key, label in LABELS.items():
             values = [system[part][key] for system in shown]
+            if any(isinstance(value, dict) and not value["of"] for value in values):
+                continue  # not measured
             cells = [f"{v['yes']} of {v['of']}" if isinstance(v, dict) else str(v) for v in values]
             print(f"| {label} | " + " | ".join(cells) + " |")
 
-    print("\n| Search setup | Found, tune | Rank | Found, final | Rank |\n|---|---|---|---|---|")
+    print("\n| Search setup | Found, all | Rank | Found, final | Rank |\n|---|---|---|---|---|")
     for row in search:
-        cells = [f"{row[part]['found']:.0%} | {row[part]['mrr']:.2f}" for part in ("tune", "final")]
+        cells = [f"{row[part]['found']:.0%} | {row[part]['mrr']:.2f}" for part in ("all", "final")]
         print(f"| {row['name']} | " + " | ".join(cells) + " |")
 
 

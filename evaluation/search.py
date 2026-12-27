@@ -13,11 +13,9 @@ import sys
 import numpy as np
 
 from app.config import INDEX_FOLDER, MODEL_FOLDER
-from app.search import Search
+from app.search import KEEP, Search
 from evaluation.plain import PlainAssistant
 from evaluation.run import FOLDER, evidence_found, has_all, load_questions, repair
-
-KEEP = 5
 
 
 class Variants:
@@ -30,6 +28,9 @@ class Variants:
 
     def plain_setup(self, question: str) -> list[str]:
         return [repair(hit["text"]) for hit in self.plain.find(question, KEEP)]
+
+    def plain_setup_more_text(self, question: str) -> list[str]:
+        return [repair(hit["text"]) for hit in self.plain.find(question, 3 * KEEP)]
 
     def whole_sections(self, question: str) -> list[str]:
         scores = self.vectors[self.first_rows] @ self.search.embedder.encode([question])[0]
@@ -95,17 +96,22 @@ def main() -> None:
     variants = Variants()
     setups = {
         "Plain setup": variants.plain_setup,
+        "Plain setup, top 15 instead of top 5": variants.plain_setup_more_text,
         "Cleaned, one vector for each section": variants.whole_sections,
         "Also one vector for each row and bullet": variants.rows_and_bullets,
         "Keyword search alone": variants.keywords_only,
         "Meaning and keywords together (live)": variants.live,
     }
+    extra = {
+        "Live search, then a re-ranker": reranked,
+        "Rows and bullets with bge-small-en-v1.5": other_embedding_model,
+    }
+    order = [*setups, *extra]
+    if "extra" in sys.argv:
+        setups |= {name: build(variants) for name, build in extra.items()}
+
     path = FOLDER / "results" / "search.json"
     results = {row["name"]: row for row in json.loads(path.read_text())} if path.exists() else {}
-    if "extra" in sys.argv:
-        setups["Live search, then a re-ranker"] = reranked(variants)
-        setups["Rows and bullets with bge-small-en-v1.5"] = other_embedding_model(variants)
-
     questions = [q for q in load_questions() if q.get("evidence")]
     for name, find in setups.items():
         parts = {
@@ -114,10 +120,11 @@ def main() -> None:
         }
         results[name] = {"name": name, **parts}
 
+    rows = sorted(results.values(), key=lambda row: order.index(row["name"]))
     path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps(list(results.values()), indent=1))
+    path.write_text(json.dumps(rows, indent=1))
     print(f"{'':42}{'tune':>14}{'final':>14}{'all':>14}")
-    for row in results.values():
+    for row in rows:
         cells = [f"{row[p]['found']:.2f} / {row[p]['mrr']:.2f}" for p in ("tune", "final", "all")]
         print(f"{row['name']:42}" + "".join(f"{cell:>14}" for cell in cells))
 

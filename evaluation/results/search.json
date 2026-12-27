@@ -1,0 +1,334 @@
+[
+ {
+  "name": "Plain setup",
+  "tune": {
+   "found": 0.607,
+   "mrr": 0.561,
+   "missed": [
+    "fd-closed-5-days",
+    "atm-no-cash",
+    "fraud-day-5",
+    "bank-goes-down",
+    "late-fee-7000",
+    "tenure-8-lakh",
+    "fd-4-years",
+    "debit-card-yearly",
+    "card-cash-per-day",
+    "forex-all-cards",
+    "loan-eligibility",
+    "luxe-waiver-year",
+    "merchant-refund-delay",
+    "follow-foreclose",
+    "follow-atm",
+    "hinglish-loan",
+    "contactless-3000"
+   ]
+  },
+  "final": {
+   "found": 0.742,
+   "mrr": 0.638,
+   "missed": [
+    "late-fee-400",
+    "loan-18-months",
+    "hinglish-fd",
+    "code-clause",
+    "fee-change-notice",
+    "atm-refund-late",
+    "loan-closed-letter",
+    "only-minimum-due"
+   ]
+  },
+  "all": {
+   "found": 0.667,
+   "mrr": 0.595,
+   "missed": [
+    "fd-closed-5-days",
+    "atm-no-cash",
+    "fraud-day-5",
+    "bank-goes-down",
+    "late-fee-7000",
+    "late-fee-400",
+    "tenure-8-lakh",
+    "fd-4-years",
+    "debit-card-yearly",
+    "card-cash-per-day",
+    "forex-all-cards",
+    "loan-eligibility",
+    "luxe-waiver-year",
+    "merchant-refund-delay",
+    "loan-18-months",
+    "follow-foreclose",
+    "follow-atm",
+    "hinglish-fd",
+    "hinglish-loan",
+    "code-clause",
+    "fee-change-notice",
+    "contactless-3000",
+    "atm-refund-late",
+    "loan-closed-letter",
+    "only-minimum-due"
+   ]
+  }
+ },
+ {
+  "name": "Plain setup, top 15 instead of top 5",
+  "tune": {
+   "found": 0.846,
+   "mrr": 0.584,
+   "missed": [
+    "bank-goes-down",
+    "late-fee-7000",
+    "debit-card-yearly",
+    "forex-all-cards",
+    "luxe-waiver-year",
+    "hinglish-loan",
+    "contactless-3000"
+   ]
+  },
+  "final": {
+   "found": 0.79,
+   "mrr": 0.646,
+   "missed": [
+    "late-fee-400",
+    "loan-18-months",
+    "hinglish-fd",
+    "code-clause",
+    "atm-refund-late",
+    "loan-closed-letter",
+    "only-minimum-due"
+   ]
+  },
+  "all": {
+   "found": 0.821,
+   "mrr": 0.611,
+   "missed": [
+    "bank-goes-down",
+    "late-fee-7000",
+    "late-fee-400",
+    "debit-card-yearly",
+    "forex-all-cards",
+    "luxe-waiver-year",
+    "loan-18-months",
+    "hinglish-fd",
+    "hinglish-loan",
+    "code-clause",
+    "contactless-3000",
+    "atm-refund-late",
+    "loan-closed-letter",
+    "only-minimum-due"
+   ]
+  }
+ },
+ {
+  "name": "Cleaned, one vector for each section",
+  "tune": {
+   "found": 0.833,
+   "mrr": 0.688,
+   "missed": [
+    "atm-no-cash",
+    "late-fee-7000",
+    "debit-card-yearly",
+    "card-cash-per-day",
+    "merchant-refund-delay",
+    "code-pay-err",
+    "contactless-3000",
+    "card-machine-refund"
+   ]
+  },
+  "final": {
+   "found": 0.871,
+   "mrr": 0.747,
+   "missed": [
+    "late-fee-400",
+    "loan-18-months",
+    "code-clause",
+    "atm-refund-late"
+   ]
+  },
+  "all": {
+   "found": 0.85,
+   "mrr": 0.714,
+   "missed": [
+    "atm-no-cash",
+    "late-fee-7000",
+    "late-fee-400",
+    "debit-card-yearly",
+    "card-cash-per-day",
+    "merchant-refund-delay",
+    "loan-18-months",
+    "code-pay-err",
+    "code-clause",
+    "contactless-3000",
+    "card-machine-refund",
+    "atm-refund-late"
+   ]
+  }
+ },
+ {
+  "name": "Also one vector for each row and bullet",
+  "tune": {
+   "found": 0.91,
+   "mrr": 0.798,
+   "missed": [
+    "bank-goes-down",
+    "card-cash-per-day",
+    "code-pay-err",
+    "contactless-3000"
+   ]
+  },
+  "final": {
+   "found": 0.919,
+   "mrr": 0.84,
+   "missed": [
+    "loan-18-months",
+    "code-clause",
+    "atm-refund-late"
+   ]
+  },
+  "all": {
+   "found": 0.914,
+   "mrr": 0.816,
+   "missed": [
+    "bank-goes-down",
+    "card-cash-per-day",
+    "loan-18-months",
+    "code-pay-err",
+    "code-clause",
+    "contactless-3000",
+    "atm-refund-late"
+   ]
+  }
+ },
+ {
+  "name": "Keyword search alone",
+  "tune": {
+   "found": 0.872,
+   "mrr": 0.732,
+   "missed": [
+    "atm-no-cash",
+    "fraud-day-5",
+    "sleeping-account",
+    "code-pay-err",
+    "contactless-3000",
+    "card-machine-refund"
+   ]
+  },
+  "final": {
+   "found": 0.903,
+   "mrr": 0.817,
+   "missed": [
+    "age-19",
+    "code-clause",
+    "atm-refund-late"
+   ]
+  },
+  "all": {
+   "found": 0.886,
+   "mrr": 0.77,
+   "missed": [
+    "atm-no-cash",
+    "fraud-day-5",
+    "age-19",
+    "sleeping-account",
+    "code-pay-err",
+    "code-clause",
+    "contactless-3000",
+    "card-machine-refund",
+    "atm-refund-late"
+   ]
+  }
+ },
+ {
+  "name": "Meaning and keywords together (live)",
+  "tune": {
+   "found": 0.987,
+   "mrr": 0.832,
+   "missed": [
+    "contactless-3000"
+   ]
+  },
+  "final": {
+   "found": 0.984,
+   "mrr": 0.862,
+   "missed": [
+    "atm-refund-late"
+   ]
+  },
+  "all": {
+   "found": 0.986,
+   "mrr": 0.845,
+   "missed": [
+    "contactless-3000",
+    "atm-refund-late"
+   ]
+  }
+ },
+ {
+  "name": "Live search, then a re-ranker",
+  "tune": {
+   "found": 0.936,
+   "mrr": 0.752,
+   "missed": [
+    "atm-no-cash",
+    "fraud-day-5",
+    "contactless-3000"
+   ]
+  },
+  "final": {
+   "found": 0.968,
+   "mrr": 0.82,
+   "missed": [
+    "upi-error-u30"
+   ]
+  },
+  "all": {
+   "found": 0.95,
+   "mrr": 0.782,
+   "missed": [
+    "atm-no-cash",
+    "fraud-day-5",
+    "upi-error-u30",
+    "contactless-3000"
+   ]
+  }
+ },
+ {
+  "name": "Rows and bullets with bge-small-en-v1.5",
+  "tune": {
+   "found": 0.91,
+   "mrr": 0.78,
+   "missed": [
+    "bank-goes-down",
+    "card-cash-per-day",
+    "code-pay-err",
+    "contactless-3000"
+   ]
+  },
+  "final": {
+   "found": 0.855,
+   "mrr": 0.823,
+   "missed": [
+    "loan-18-months",
+    "code-clause",
+    "fee-change-notice",
+    "atm-refund-late",
+    "loan-closed-letter"
+   ]
+  },
+  "all": {
+   "found": 0.886,
+   "mrr": 0.799,
+   "missed": [
+    "bank-goes-down",
+    "card-cash-per-day",
+    "loan-18-months",
+    "code-pay-err",
+    "code-clause",
+    "fee-change-notice",
+    "contactless-3000",
+    "atm-refund-late",
+    "loan-closed-letter"
+   ]
+  }
+ }
+]
